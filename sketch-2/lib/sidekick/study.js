@@ -450,7 +450,39 @@ async function ensureProfile(s, t) {
   t.account = { kind: "study", id: p.id, friends: p.friends || [], made: true, at: now() };
   for (const id of [p.id, ...(p.friends || [])]) if (!data.accounts.includes(id)) data.accounts.push(id);
   save(s);
+  await fillFromAnswers(profileUser(t), t.questionnaire).catch((err) => console.error("Couldn't fill the study profile's settings:", err.message));
   return p.id;
+}
+
+// The study profile's settings and taste, from the questionnaire: nights that work (Q5), start time (Q6), travel time
+// (Q7), group size (Q9); kinds of nights (Q2) are its vibes already (vibesFrom). A skipped question keeps the default.
+// The budget (Q8) is private and never copied.
+const Q5_DAYS = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
+const Q6_TIMES = { "before-6": ["Before 7"], "6-8": ["Before 7", "7–9 PM"], "after-8": ["7–9 PM", "After 9"], "after-10": ["After 9"] };
+const Q7_MINUTES = { 15: 15, 30: 30, 45: 45, "60+": 60 };
+function studySettingsFrom(q) {
+  q = q || {};
+  const out = { filled: [] };
+  const days = Array.isArray(q.q5) ? q.q5.map((d) => Q5_DAYS[d]).filter(Boolean) : [];
+  if (days.length) { out.days = days; out.filled.push("nights"); }
+  if (Q6_TIMES[q.q6]) { out.times = Q6_TIMES[q.q6]; out.startTime = q.q6; out.filled.push("start"); }
+  if (Q7_MINUTES[q.q7]) { out.maxMinutes = Q7_MINUTES[q.q7]; out.filled.push("travel"); }
+  if (["1", "2", "3-4", "5+"].includes(q.q9)) { out.groupSize = q.q9; out.filled.push("group"); }
+  if (Array.isArray(q.q2) && q.q2.some((k) => Q2_VIBES[k])) out.filled.push("vibes");
+  return out;
+}
+async function fillFromAnswers(u, q) {
+  if (!u) return;
+  const f = studySettingsFrom(q);
+  const prefs = {};
+  if (f.days) prefs.days = f.days;
+  if (f.times) prefs.times = f.times;
+  if (Object.keys(prefs).length) require("../search/taste").setPrefs(u, prefs);
+  if (f.maxMinutes) u.maxMinutes = f.maxMinutes;
+  if (f.startTime) u.startTime = f.startTime;
+  if (f.groupSize) u.groupSize = f.groupSize;
+  u.studyFill = { at: new Date(now()).toISOString(), from: f.filled };
+  await require("../db").saveNow();
 }
 
 // The app's events (lib/db, the module the server loads): for task 2's questions
@@ -1085,4 +1117,4 @@ async function handle(req, res, url, { readBody, sendJSON }) {
   }
 }
 
-module.exports = { handle, flush, init, sweep, ARMS, ORDERS, QUESTIONS, PARTS, TASKS, BOT_NAMES, _test: { lineBookOf, binomial, scrub, summary, callRows, preferenceRows, testerRows, questionnaireRows, taskRows, aggregate, load, vibesFrom, quizFor, live, consentOf, cleanAnswer, CODE_CHARS, deleteAfter, setClock: (fn) => { clock = fn || (() => Date.now()); }, data: () => data, reset: () => { data = null; } } };
+module.exports = { handle, flush, init, sweep, ARMS, ORDERS, QUESTIONS, PARTS, TASKS, BOT_NAMES, _test: { studySettingsFrom, lineBookOf, binomial, scrub, summary, callRows, preferenceRows, testerRows, questionnaireRows, taskRows, aggregate, load, vibesFrom, quizFor, live, consentOf, cleanAnswer, CODE_CHARS, deleteAfter, setClock: (fn) => { clock = fn || (() => Date.now()); }, data: () => data, reset: () => { data = null; } } };

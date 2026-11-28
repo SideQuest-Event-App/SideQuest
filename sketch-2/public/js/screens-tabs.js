@@ -666,7 +666,29 @@
       </div>`, { tabbar: SQ.attendeeTabs("profile"), cls: "tb-screen pf-screen" });
   } };
   // Settings, from Profile's ⚙ and its menu: the groups, each with what it's set to now
+  // Your nights: when, how far, with how many, what kinds, budget (edited on Taste). A private study profile has them
+  // filled in from its questionnaire answers, budget excepted (lib/sidekick/study.js fillFromAnswers).
+  const START_LABEL = { "before-6": "Before 6 PM", "6-8": "6–8 PM", "after-8": "After 8 PM", "after-10": "After 10 PM" };
+  const GROUP_LABEL = { 1: "Just me", 2: "2 people", "3-4": "3–4 people", "5+": "5+ people" };
+  function nightsCard() {
+    const u = me();
+    const p = (u.tastePage && u.tastePage.prefs) || {};
+    const rows = [
+      ["Nights that work", (p.days || []).length ? p.days.join(", ") : "Any night"],
+      ["Usual start time", START_LABEL[u.startTime] || ((p.times || []).length ? p.times.join(", ") : "Any time")],
+      ["Travel up to", u.maxMinutes ? `${u.maxMinutes} min` : "No limit"],
+      ["Usually go out with", GROUP_LABEL[u.groupSize] || "Not set"],
+      ["Kinds of nights", (u.vibes || []).slice(0, 3).join(", ") || "Not set"],
+      ["Budget", u.budget == null ? "Not set" : SQ.priceCapLabel ? SQ.priceCapLabel(u.budget) : `$${u.budget}`],
+    ];
+    const study = u.study && u.studyFill;
+    return `<div class="stack" style="gap:8px" id="set-nights">${lab("Your nights")}
+      ${study ? `<p class="set-from" role="status">${icon("check", "xs")}Filled in from your study answers</p>` : ""}
+      <div class="set-rows">${rows.map(([k, v]) => `<button class="set-row" data-go="taste-edit"><span class="tb-t14">${esc(k)}</span><span class="tb-s ellipsis">${esc(v)}</span>${icon("chevR")}</button>`).join("")}</div>
+      ${study ? '<span class="tb-s">Budget stays private and isn\'t copied from the study.</span>' : ""}</div>`;
+  }
   S["settings-home"] = { role: "attendee", label: "Settings", render: () => screen(`<div class="tb-pad stack" style="gap:14px">
+      ${nightsCard()}
       <div class="stack" style="gap:8px">${lab(L("Account"))}${GROUPS.slice(0, 3).map(settingCard).join("")}</div>
       <div class="stack" style="gap:8px">${lab(L("App"))}${GROUPS.slice(3).map(settingCard).join("")}</div>
     </div>`, { title: "Settings", tabbar: SQ.attendeeTabs("profile"), cls: "tb-screen" }) };

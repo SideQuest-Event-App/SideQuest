@@ -386,8 +386,11 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
       // Two posters fit side by side in a row
       const fit = await page.$eval(".dx-rail", (row) => [...row.querySelectorAll(".lx-card")].filter((c) => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }).length);
       assert(fit >= 2, `${fit} posters fully in view`);
-      // From the keyboard: Tab goes from one poster to the next
+      // From the keyboard: Tab goes from one poster to its More like this and Not for me, then the next poster
       await page.focus(".dx-rail .lx-card .lx-main");
+      await page.keyboard.press("Tab");
+      assert(await page.evaluate(() => document.activeElement.classList.contains("fb-more")), "Tab reaches the poster's More like this");
+      await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
       assert(await page.evaluate(() => document.activeElement.classList.contains("lx-main")), "Tab reaches the next poster");
       // A place: the sheet drops to a peek, the map shows it, and its card has the details and the link

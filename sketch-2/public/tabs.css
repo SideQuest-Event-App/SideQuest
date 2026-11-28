@@ -433,3 +433,12 @@
 [data-motion="reduce"] :is(.sq-live-orb, .tb-sheet) { animation: none; }
 @media (prefers-reduced-motion: reduce) { :is(.sq-live-orb, .tb-sheet) { animation: none; } }
 .tb-sheet.still { animation: none; }
+
+/* Settings > Your nights (filled in from the questionnaire for a private study profile) */
+.set-from { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 6px 12px; border-radius: 999px; background: var(--action-primary-tint); border: 1px solid var(--action-primary-edge); color: var(--text-accent); font-weight: 600; font-size: 13px; line-height: 18px; margin: 0; }
+.set-from .ic { width: 14px; height: 14px; }
+.set-rows { display: flex; flex-direction: column; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12); background: #17131f; overflow: hidden; }
+.set-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; background: none; border: 0; text-align: left; color: inherit; width: 100%; }
+.set-row + .set-row { border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.set-row .tb-s { text-align: right; }
+.set-row > .ic:last-child { color: var(--text-tertiary); }

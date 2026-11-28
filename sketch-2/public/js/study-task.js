@@ -9,7 +9,7 @@
 //   3 Use the map            the sheet down to the map's height, and a place's card opened
 //   4 Check your profile     Your taste opened, and one thing in it changed
 //   5 Try Squads             a message in a squad's chat, and a new squad made
-// A goal met shows "Nice, done" and goes back to the checklist; I'm done records "self", I'm stuck "stuck".
+// A goal met shows "Nice, done" (task 1 the moment Save is tapped, while the save finishes) and goes back to the checklist; I'm done records "self", I'm stuck "stuck".
 // Only the outcome goes to the server (it times the task from Start): never what was searched, saved or written.
 (function () {
   const SQ = window.SQ;
@@ -88,6 +88,31 @@
 
   SQ.studyTask = {
     current: read,
+    // Task 1, optimistic: Save was tapped on an opened event, so "Nice, done" shows now; the save and the outcome
+    // finish in the background (a failed save takes the done back). actions.js A.save calls this.
+    saving(eventId, saved) {
+      const task = read();
+      if (!task || task.n !== 1 || finishing) return;
+      const f = task.flags || {};
+      if (!(SQ.u.screen === "quest" || (f.opened || []).includes(eventId))) return;
+      finishing = true;
+      doneShown = true;
+      paint();
+      const shownAt = Date.now();
+      Promise.resolve(saved)
+        .then(() => {
+          task.flags = { ...f, saved: eventId };
+          write(task);
+          return record(task, "auto", { eventId });
+        })
+        .then(() => setTimeout(() => toChecklist(task), Math.max(0, 1300 - (Date.now() - shownAt))))
+        .catch((err) => {
+          finishing = false;
+          doneShown = false;
+          paint();
+          if (SQ.toast && err && err.message) SQ.toast(err.message);
+        });
+    },
     // A change that went through (app.js)
     act(type, args, result) {
       update((f, task) => {
@@ -154,7 +179,7 @@
     if (sb) sb.hidden = true;
     phone.classList.remove("studying");
     const html = doneShown
-      ? `<div class="tk-t" role="status"><span class="tk-n ok">Task ${task ? task.n : ""} of ${TOTAL}</span><b class="tk-ok">Nice, done</b></div><span class="tk-go">Back to your checklist…</span>`
+      ? `<div class="tk-t" role="status"><span class="tk-n ok">Task ${task ? task.n : ""} of ${TOTAL}</span><b class="tk-ok"><span aria-hidden="true">✓ </span>Nice, done</b></div><span class="tk-go">Back to your checklist…</span>`
       : `<div class="tk-t"><span class="tk-n">Task ${task.n} of ${TOTAL}<span class="sr-only"> · </span></span><b>${esc(task.title)}</b></div>
         <button type="button" class="tk-b" data-task="stuck">I'm stuck</button>
         <button type="button" class="tk-b pri" data-task="done">I'm done</button>`;
