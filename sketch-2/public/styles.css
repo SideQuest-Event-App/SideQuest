@@ -1498,7 +1498,7 @@ form.search { position: relative; }
 .qd-qual { background: var(--bg-raised); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
 .qd-thin { display: flex; gap: 6px; align-items: flex-start; }
 .qd-thin a { color: var(--text-accent); }
-.qd-about { white-space: pre-line; }
+.qd-about { white-space: pre-line; overflow-wrap: anywhere; } /* a long link in a description wraps instead of pushing the page sideways */
 
 /* A recurring night's other dates on its event page, and the host's name as a link to their events */
 .qd-dates { gap: 10px; }
