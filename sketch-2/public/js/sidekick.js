@@ -1849,7 +1849,7 @@
     const cardKey = card && `${card.slot}:${card.at}`;
     const fresh = cardKey && !shownCards.has(cardKey);
     if (fresh) shownCards.add(cardKey);
-    const ask = card && !card.private ? cardHTML(card).replace('<div class="q">', `<div class="q${fresh && waitedCards.has(cardKey) ? " reveal" : ""}">`) : waitCard ? `<div class="q listen" aria-live="polite"><span class="small">Sidekick is asking · just say it</span><h2${STUDY ? "" : ' class="sr"'}>${esc(card0.prompt)}</h2><span class="small">Tap options show in a moment.</span></div>` : "";
+    const ask = reaskUp() && card0 && !card0.private ? "" : card && !card.private ? cardHTML(card).replace('<div class="q">', `<div class="q${fresh && waitedCards.has(cardKey) ? " reveal" : ""}">`) : waitCard ? `<div class="q listen" aria-live="polite"><span class="small">Sidekick is asking · just say it</span><h2${STUDY ? "" : ' class="sr"'}>${esc(card0.prompt)}</h2><span class="small">Tap options show in a moment.</span></div>` : "";
     // The full board stays one tap away; sitting back, the board is the form and always open
     const open = form || boardOpen;
     const full = form ? rows : `<button class="plan-toggle" id="planToggle" aria-expanded="${open}" aria-controls="planRows">${open ? "Hide the full plan" : "See the full plan"}</button><div id="planRows" ${open ? "" : "hidden"}>${rows}</div>`;
@@ -3104,6 +3104,7 @@
     reask = { id: `reask-${Date.now()}`, slot: card.slot, prompt: card.prompt, options: card.options.slice(0, 6), text: `Sorry, I missed that. ${card.prompt} Tap one or say it.`, after: snap.sk };
     window.__skReasks = (window.__skReasks || 0) + 1;
     renderSay();
+    if (phase === "call") renderCall(); // its choices replace the card's, not repeat them
     if (readsHere()) playLine({ id: reask.id, text: reask.text }, { local: true });
   }
   function reaskUp() {
@@ -3134,7 +3135,8 @@
   function picksHeard() {
     const waited = Date.now() - Picks.since;
     if (waited > 30000) return true;
-    if (view.agentOn) return !agentSpeaking && ((Picks.agentTalked && waited > 800) || waited > (view.me.planner ? 15000 : 12000));
+    // The natural voice presents them itself: wait while it talks, or a few seconds for it to start
+    if (view.agentOn) return !agentSpeaking && ((Picks.agentTalked && waited > 800) || (!Picks.agentTalked && waited > 3500) || waited > 20000);
     const l = picksSaid();
     if (!l) return waited > 1500;
     return heardLine(l);

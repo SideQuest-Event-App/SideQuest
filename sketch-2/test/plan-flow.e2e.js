@@ -101,8 +101,9 @@ async function until(fn, ms, what) {
     const setup0 = (await (await fetch(`${base}/api/sk/plan/setup?user=${asia}&persona=friend`)).json());
     const nights = setup0.nights;
     // Ravi's free nights: the first Friday and Saturday in the window
-    const fri = nights.find((n) => n.dow === "Fri");
-    const sat = nights.find((n) => n.dow === "Sat");
+    // The first Friday and Saturday after today (on a Saturday, today is the window's first night and isn't "free" by default)
+    const fri = nights.find((n) => n.dow === "Fri" && n.date > nights[0].date);
+    const sat = nights.find((n) => n.dow === "Sat" && n.date > nights[0].date);
     const raviSaved = await post("/api/sk/plan/free", { user: ravi, free: [fri.date, sat.date] });
     assert.strictEqual(raviSaved.status, 200);
     assert.strictEqual(raviSaved.body.mine.nights[sat.date], "free");

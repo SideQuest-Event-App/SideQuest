@@ -249,7 +249,8 @@ const INIT = () => {
       assert(!A.secret.test(JSON.stringify(picks)), "get_picks returned no private text");
       await until(() => room.picks, 4000, "picks");
       assert(picks.picks && picks.picks.length === 2, "two picks came back to the agent");
-      await page.waitForSelector("[data-vote]", { timeout: 4000 });
+      await page.waitForSelector("#pkStep"); // step 1 while the agent presents them, then the vote buttons
+      await page.waitForSelector("[data-vote]", { timeout: 8000 });
       await until(() => page.evaluate(() => window.__el.ctx.some((t) => /picks are on everyone's screens/i.test(t))), 4000, "picks passed to the agent");
       assert.deepStrictEqual(spokenByServer(room, since).map((x) => x.text), [], "the server said nothing of its own");
       const spoken = await page.evaluate(() => window.__spoken.slice());

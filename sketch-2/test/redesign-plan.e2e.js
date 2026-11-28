@@ -108,8 +108,9 @@ async function until(fn, ms, what) {
     }
     const setup0 = await get(`/api/sk/plan/setup?user=${asia}&persona=friend`);
     const nights = setup0.nights;
-    const fri = nights.find((n) => n.dow === "Fri");
-    const sat = nights.find((n) => n.dow === "Sat");
+    // The first Friday and Saturday after today (on a Saturday, today is the window's first night and isn't "free" by default)
+    const fri = nights.find((n) => n.dow === "Fri" && n.date > nights[0].date);
+    const sat = nights.find((n) => n.dow === "Sat" && n.date > nights[0].date);
     await post("/api/sk/plan/free", { user: ravi, free: [fri.date, sat.date] });
     await post("/api/sk/plan/free", { user: asia, free: [sat.date] });
     const busy = nights.filter((n) => ["Fri", "Sat"].includes(n.dow) && n.date > nights[0].date).sort((a, b) => b.events - a.events)[0];
@@ -381,6 +382,10 @@ async function until(fn, ms, what) {
       await page.click("#cfOk");
       // Picks: four facts, one vote, no jargon
       await page.waitForSelector(".pick-card", { timeout: 15000 });
+      // Step 1 reads the picks (no vote buttons); step 2, "Pick one", has them
+      await page.waitForSelector("#pkStep");
+      await page.waitForSelector("[data-vote]", { timeout: 30000 });
+      assert.match(await page.textContent("#pkStep"), /Pick one · 2 of 2/);
       await wait(400);
       const cards = await page.$$eval(".pick-card", (cs) => cs.map((c) => ({ when: !!c.querySelector(".pk-when"), t: !!c.querySelector(".pk-t"), forLine: (c.querySelector(".pk-for") || {}).textContent || "", meta: !!c.querySelector(".pk-meta"), votes: c.querySelectorAll("[data-vote]").length, vote: c.querySelector("[data-vote]").textContent, text: c.innerText, ticket: c.classList.contains("ticket") || c.classList.contains("place") })));
       assert.strictEqual(cards.length, 2);
