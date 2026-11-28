@@ -265,5 +265,5 @@
 .qd-pill span { overflow: hidden; text-overflow: ellipsis; }
 .qd-nav:has(.qd-pill) { left: 16px; right: 16px; gap: 6px; }
 .qd-nav:has(.qd-pill) .grow { display: none; }
-.qd-nav .qd-pill:first-of-type { margin-left: auto; }
+.qd-nav:has(.qd-pill) > .icon-btn:first-child { margin-right: auto; }
 .qd-nav > .icon-btn { flex: none; }
