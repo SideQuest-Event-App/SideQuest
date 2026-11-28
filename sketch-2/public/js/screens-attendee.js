@@ -864,6 +864,8 @@
       span.textContent = showLabel(weekly().filter((e) => passes(e)).length);
     }
   }
+  // While the picker is open, background re-renders wait (app.js render), so it never reloads under the finger
+  SQ.renderHeld = () => U().screen === "filters" && !!U().dfPick;
   document.addEventListener("click", (e) => {
     const t = e.target.closest && e.target.closest("[data-dfp-opt], [data-dfp-field], [data-dfp-done]");
     if (!t || U().screen !== "filters") return;
@@ -894,6 +896,7 @@
       box.querySelectorAll(".dfp-f").forEach((b) => { b.classList.remove("act"); b.setAttribute("aria-expanded", "false"); });
       const f = box.querySelector(`[data-dfp-field="${key}"]`);
       if (f) f.focus({ preventScroll: true });
+      if (SQ.renderPending) { SQ.renderPending = false; SQ.render(); }
     }
   }, true);
 

@@ -341,8 +341,11 @@
   };
 
   // ---------- Rendering ----------
-  function render(resetScroll) {
+  // force: a render the person's own tap asked for. Others (polls, feed and places arriving) wait while SQ.renderHeld()
+  // says an open picker would be redrawn under their finger (Filters > Custom), and run once it closes (SQ.renderPending).
+  function render(resetScroll, force) {
     if (!SQ.d) return;
+    if (!resetScroll && !force && SQ.renderHeld && SQ.renderHeld()) { SQ.renderPending = true; return; }
     document.documentElement.dataset.demo = SQ.d.user && SQ.d.user.demo ? "1" : ""; // the demo account hides the sketch controls
     const scr = SQ.screens[SQ.u.screen];
     const oldScroll = screenEl.querySelector(".scroll");
@@ -505,7 +508,7 @@
       busy = false;
       const then = el.getAttribute("data-then");
       if (typeof next === "string" || then) SQ.go(typeof next === "string" ? next : then);
-      else render(false);
+      else render(false, true);
       return;
     }
     const to = el.getAttribute("data-go");
