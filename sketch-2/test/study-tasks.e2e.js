@@ -132,6 +132,16 @@ const PLACES = [
     // The tester's record in the study file (written 200 ms after a change): once it shows what's expected
     const record = async (fn = () => true) => Object.values((await fileUntil((d) => d.sessions[sid] && fn(Object.values(d.sessions[sid].testers)[0]), "the tester's record")).sessions[sid].testers)[0];
 
+    await test("The questionnaire's answers as the profile's settings: nights, start time, travel, group size and vibes; skipped ones keep the defaults; never the budget", async () => {
+      const { studySettingsFrom } = require(path.join(ROOT, "lib/sidekick/study.js"))._test;
+      const all = studySettingsFrom({ q2: ["jazz"], q5: ["mon", "sun"], q6: "after-10", q7: "60+", q8: "80+", q9: "1" });
+      assert.deepStrictEqual(all, { filled: ["nights", "start", "travel", "group", "vibes"], days: ["Mon", "Sun"], times: ["After 9"], startTime: "after-10", maxMinutes: 60, groupSize: "1" });
+      assert(!JSON.stringify(all).includes("80"), "the budget was copied");
+      const skipped = studySettingsFrom({ q2: "skipped", q5: "skipped", q6: "skipped", q7: "skipped", q8: "20-40", q9: "skipped" });
+      assert.deepStrictEqual(skipped, { filled: [] }, "skipped answers change nothing (defaults stay)");
+      assert.deepStrictEqual(studySettingsFrom(null), { filled: [] });
+    });
+
     await test("The consent shows the new text (20–25 minutes, the five tasks, task data, the private profile line) and no account step", async () => {
       await page.goto(`${base}/study`);
       await page.waitForSelector("#c-age");
@@ -155,7 +165,35 @@ const PLACES = [
     await test("The questionnaire leads straight into the private study profile: a real account, not the demo, with Q2's vibes, Study crew and two practice friends", async () => {
       await page.click("[data-chip=q2][data-value=jazz]");
       await page.click("[data-chip=q2][data-value=markets]");
-      for (let part = 1; part <= 4; part++) { await page.waitForSelector(`#qPartT:has-text("Part ${part} of 4")`); await page.click("#qNext"); }
+      for (let part = 1; part <= 4; part++) {
+        await page.waitForSelector(`#qPartT:has-text("Part ${part} of 4")`);
+        // The answers that fill the profile's settings (Q5 nights, Q6 start, Q7 travel, Q9 group), and a budget (Q8) that must not be copied
+        if (part === 2) {
+          await page.click("[data-chip=q5][data-value=fri]");
+          await page.click("[data-chip=q5][data-value=sat]");
+          await page.click("#card-q6 label.ro:has-text('6–8 PM')");
+        }
+        if (part === 3) {
+          await page.click("#card-q7 label.ro:has-text('30')");
+          await page.click("#card-q8 label.ro:has-text('$20–40')");
+          await page.click("#card-q9 label.ro:has-text('3–4')");
+        }
+        if (part === 4) {
+          // Q11 and Q12, reworded: Q12's three parts labelled, no "(pick from the lists above)"
+          assert.strictEqual(norm(await page.locator("#q11-t").innerText()), "Question 11. Which factor most commonly keeps a plan from moving forward?");
+          assert.strictEqual(norm(await page.locator("#q12-t").innerText()), "Question 12. Think about your most recent night out. Select the options below that best describe the type of outing, approximate cost, and travel time in minutes.");
+          assert.deepStrictEqual((await page.locator("#card-q12 .sublab").allInnerTexts()).map(norm), ["Type of outing:", "Approximate cost:", "Travel time (minutes):"]);
+          assert(!/pick from the lists above/.test(await page.locator("#card-q12").innerText()), "the old note is still there");
+          await page.click("#card-q11 label.ro:has-text('Timing')");
+          await page.click("#card-q12 [role=radiogroup][aria-labelledby=q12-kind-t] label.ro:has-text('Live music')");
+          await page.click("#card-q12 [role=radiogroup][aria-labelledby=q12-cost-t] label.ro:has-text('$20–40')");
+          await page.click("#card-q12 [role=radiogroup][aria-labelledby=q12-travel-t] label.ro:has-text('30')");
+          await page.locator("#card-q11").scrollIntoViewIfNeeded();
+          await shot(page, "study-q11-q12.png");
+          if (process.env.FIX_SHOTS) await page.screenshot({ path: path.join(process.env.FIX_SHOTS, "fixapp-q11-q12.png") });
+        }
+        await page.click("#qNext");
+      }
       await page.waitForSelector(".steps");
       const v = await view();
       profile = v.you.profile;
@@ -168,12 +206,20 @@ const PLACES = [
       assert.strictEqual(st.user.email, "", "the profile has an email");
       assert.strictEqual(st.user.name, "You");
       assert.deepStrictEqual([...st.user.vibes].sort(), ["Jazz", "Markets"], `vibes ${JSON.stringify(st.user.vibes)}`);
+      // Its settings match the answers: nights (Q5), start time (Q6), travel (Q7), group size (Q9); never the budget (Q8)
+      assert.deepStrictEqual(st.user.tastePage.prefs.days, ["Fri", "Sat"]);
+      assert.deepStrictEqual(st.user.tastePage.prefs.times, ["Before 7", "7–9 PM"]);
+      assert.strictEqual(st.user.startTime, "6-8");
+      assert.strictEqual(st.user.maxMinutes, 30);
+      assert.strictEqual(st.user.groupSize, "3-4");
+      assert.strictEqual(st.user.budget, null, "the budget was copied");
+      assert.deepStrictEqual(st.user.studyFill.from, ["nights", "start", "travel", "group", "vibes"]);
       const friends = (st.user.friendList || []).map((f) => f.full);
       assert.deepStrictEqual(friends.sort(), ["Jules (practice)", "Robin (practice)"], JSON.stringify(friends));
       const crew = (st.user.squads || []).find((s) => s.name === "Study crew");
       assert(crew, `no Study crew: ${JSON.stringify((st.user.squads || []).map((s) => s.name))}`);
       assert.deepStrictEqual([...crew.names].sort(), ["Jules", "Robin"]);
-      const t = await record();
+      const t = await record((t) => t.account);
       assert.strictEqual(t.account.made, true, "flagged as a study test account");
       assert.strictEqual(t.account.friends.length, 2);
       assert(studyFile().accounts.includes(profile), "listed for the deletion sweeps");
@@ -206,9 +252,22 @@ const PLACES = [
       await barCheck(page, "the event page", 1, "Find something to do");
       await shot(page, "study-taskbar.png");
       savedId = Number(id);
-      await page.click(".qd-nav [data-act=save]");
-      await page.waitForSelector("#task-bar .tk-ok");
-      assert.strictEqual(norm(await page.locator("#task-bar .tk-ok").innerText()), "Nice, done");
+      // Optimistic: with the save held up 1.5 s on the way to the server, "✓ Nice, done" and the saved bookmark still
+      // show within 300 ms of the tap
+      const slow = async (r) => { if (/"type":"save"/.test(r.request().postData() || "")) await wait(1500); return r.continue().catch(() => {}); };
+      await page.route("**/api/act", slow);
+      const ms = await page.evaluate(() => new Promise((res) => {
+        const t0 = performance.now();
+        const done = () => document.querySelector("#task-bar .tk-ok") && document.querySelector(".qd-nav [data-act=save][aria-pressed=true]");
+        const obs = new MutationObserver(() => { if (done()) { obs.disconnect(); res(performance.now() - t0); } });
+        obs.observe(document.body, { subtree: true, childList: true, attributes: true });
+        document.querySelector(".qd-nav [data-act=save]").click();
+        setTimeout(() => res(9999), 3000);
+      }));
+      assert(ms < 300, `"Nice, done" took ${Math.round(ms)} ms`);
+      assert.strictEqual(norm(await page.locator("#task-bar .tk-ok").innerText()), "✓ Nice, done");
+      if (process.env.FIX_SHOTS) await page.screenshot({ path: path.join(process.env.FIX_SHOTS, "fixapp-task1-done.png") });
+      await page.unroute("**/api/act", slow);
       await page.waitForURL((u) => u.pathname === "/study", { timeout: 8000 });
       await page.waitForSelector(".task-sheet #easeNext");
       const t = await record((t) => t.tasks[1] && t.tasks[1].outcome);
@@ -311,6 +370,15 @@ const PLACES = [
       await page.click("#panel-task4 [data-task-start='4']");
       await page.waitForURL((u) => u.pathname === "/");
       await page.waitForSelector("#task-bar [data-task=stuck]");
+      // Settings shows the profile filled in from the answers ("✓ Filled in from your study answers"), budget not set
+      await page.evaluate(() => SQ.go("settings-home"));
+      await page.waitForSelector("#set-nights .set-from");
+      assert.strictEqual(norm(await page.locator("#set-nights .set-from").innerText()), "Filled in from your study answers");
+      const rows = await page.locator("#set-nights .set-row").evaluateAll((els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim()));
+      assert.deepStrictEqual(rows.filter((r) => !/^Kinds/.test(r)), ["Nights that work Fri, Sat", "Usual start time 6–8 PM", "Travel up to 30 min", "Usually go out with 3–4 people", "Budget Not set"]);
+      assert.match(rows.find((r) => /^Kinds of nights/.test(r)) || "", /^Kinds of nights (Jazz, Markets|Markets, Jazz)$/);
+      await layoutCheck(page, "Settings at 375x667", "#screen button");
+      if (process.env.FIX_SHOTS) { await wait(600); await page.screenshot({ path: path.join(process.env.FIX_SHOTS, "fixapp-settings.png") }); }
       await page.click("#task-bar [data-task=stuck]");
       await page.waitForURL((u) => u.pathname === "/study");
       await page.waitForSelector(".task-sheet #easeNext");

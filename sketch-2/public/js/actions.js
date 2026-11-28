@@ -193,9 +193,17 @@
   // ---------- discover ----------
   // Discover filters (UI state; the feed itself stays the taste avatar's picks)
   const DF = () => U().df;
-  A.dfTod = (v) => { DF().tod = v; };
-  A.dfDate = (v) => { DF().date = v; };
-  A.dfRange = () => {}; // a custom date or time was picked (data-bind already stored it); this re-renders
+  // Custom opens its picker at once (From first); it stays open until Done (screens-attendee.js dfPicker)
+  A.dfTod = (v) => {
+    DF().tod = v;
+    if (v === "Custom") U().dfPick = "todFrom";
+    else if (/^tod/.test(U().dfPick || "")) U().dfPick = null;
+  };
+  A.dfDate = (v) => {
+    DF().date = v;
+    if (v === "Custom") U().dfPick = "from";
+    else if (["from", "to"].includes(U().dfPick)) U().dfPick = null;
+  };
   A.dfCat = (c) => toggle(DF().cats, c);
   A.dfCats = (c) => { DF().cats = c ? [c] : []; };
   A.dfFriends = (v) => { DF().friends = !!v; };
@@ -203,7 +211,7 @@
   // Sliders: "" turns the limit off; the price slider's top stop ($100+) and the chip's x do the same
   A.dfPrice = (v) => { DF().price = v === "" || Number(v) >= 100 ? "" : Number(v); };
   A.dfDist = (v) => { DF().dist = v === "" ? "" : Number(v); };
-  A.dfClear = () => { U().df = SQ.emptyDf(); };
+  A.dfClear = () => { U().df = SQ.emptyDf(); U().dfPick = null; };
   A.setWeekTab = (t) => { U().weekTab = t; };
   A.openMix = (l) => {
     U().mix = l;
@@ -355,11 +363,138 @@
     const pos = (SQ.cardOrder[surface] || []).indexOf(Number(id));
     return { surface, position: pos >= 0 ? pos : undefined };
   };
-  A.save = async (id) => {
-    const r = await SQ.act("save", { eventId: Number(id), ...cardAt(id) });
-    toast(r.saved ? "Saved to your Quest Log." : "Removed from saved.");
+  // ---------- Optimistic taps: Save, More like this, Not for me ----------
+  // A tap shows its result at once: SQ.fb.want holds what was tapped ("more:12" → true) until the server agrees, and
+  // the change saves in the background (one request at a time per item; taps made meanwhile are caught up after).
+  // On an error the tap goes back and a toast says so. A second tap takes it back. Places have no server side: their
+  // More like this / Not for me stay in this browser. More like this and Not for me repaint in place (data-fb, no
+  // re-render, so nothing is lost between quick taps); Save goes through the usual action and re-render.
+  const FB = (SQ.fb = { want: {}, busy: {}, recent: new Set() });
+  const isPlaceId = (id) => /^p/.test(String(id));
+  const fbId = (id) => (isPlaceId(id) ? String(id) : String(Number(id)));
+  const PLACE_KEY = () => `sq2.placeFb.${SQ.userId ? SQ.userId() || "anon" : "anon"}`;
+  const placeFb = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(PLACE_KEY()));
+      return { more: Array.isArray(v && v.more) ? v.more : [], hide: Array.isArray(v && v.hide) ? v.hide : [] };
+    } catch {
+      return { more: [], hide: [] };
+    }
   };
-  A.share = (id) => A.copyLink(id); // sharing an event copies its link
+  const SERVER = {
+    save: (id) => (SQ.me().saved || []).includes(Number(id)),
+    more: (id) => (isPlaceId(id) ? placeFb().more.includes(id) : (SQ.me().moreLike || []).includes(Number(id))),
+    hide: (id) => (isPlaceId(id) ? placeFb().hide.includes(id) : (SQ.me().notForMe || []).includes(Number(id))),
+  };
+  const fbState = (kind, id) => {
+    id = fbId(id);
+    const k = `${kind}:${id}`;
+    return k in FB.want ? FB.want[k] : !!(SQ.me() && SERVER[kind](id));
+  };
+  SQ.isSaved = (id) => fbState("save", id);
+  SQ.isMore = (id) => fbState("more", id);
+  SQ.isHidden = (id) => fbState("hide", id);
+  SQ.hiddenNow = (id) => FB.recent.has(fbId(id)); // hidden this visit: its card stays, as "Hidden · Undo"
+  async function fbSend(kind, id, want, ctx) {
+    if (isPlaceId(id)) {
+      const p = placeFb();
+      p[kind] = want ? [...new Set([...p[kind], id])] : p[kind].filter((x) => x !== id);
+      try { localStorage.setItem(PLACE_KEY(), JSON.stringify(p)); } catch {}
+      return;
+    }
+    const eventId = Number(id);
+    if (kind === "save") return SQ.act("save", { eventId, ...ctx });
+    if (kind === "more") return SQ.act("moreLikeThis", { eventId, ...ctx });
+    return SQ.act(want ? "notForMe" : "undoNotForMe", want ? { eventId, ...ctx } : { eventId });
+  }
+  function fbSync(kind, id, ctx = {}) {
+    const k = `${kind}:${id}`;
+    if (FB.busy[k]) return FB.busy[k];
+    const run = (async () => {
+      try {
+        for (let i = 0; i < 4 && k in FB.want && SERVER[kind](id) !== FB.want[k]; i++) await fbSend(kind, id, FB.want[k], ctx);
+        if (k in FB.want && SERVER[kind](id) === FB.want[k]) delete FB.want[k];
+      } catch (err) {
+        delete FB.want[k];
+        if (kind === "hide") FB.recent.delete(id);
+        fbPaint(id);
+        if (kind === "save" && SQ.render) SQ.render();
+        toast("Couldn't save that, so it's back as it was. Try again.");
+        throw err;
+      } finally {
+        delete FB.busy[k];
+      }
+    })();
+    FB.busy[k] = run;
+    run.catch(() => {});
+    return run;
+  }
+  SQ.fbSync = fbSync;
+  // Repaint every copy of an item's buttons and card (lists, the map card, the event page) without a re-render
+  function fbPaint(id) {
+    const q = CSS.escape(id);
+    const more = SQ.isMore(id), hidden = SQ.isHidden(id);
+    document.querySelectorAll(`[data-fb-more="${q}"]`).forEach((b) => {
+      b.classList.toggle("on", more);
+      b.setAttribute("aria-pressed", String(more));
+    });
+    document.querySelectorAll(`[data-fb-card="${q}"]`).forEach((c) => c.classList.toggle("fb-hidden", hidden));
+  }
+  SQ.fbPaint = fbPaint;
+  // More like this / Not for me / Undo: the buttons the card renderers draw (SQ.fbButtons, screens-attendee.js)
+  function fbTap(kind, rawId, el) {
+    const id = fbId(rawId);
+    if (kind === "more") FB.want[`more:${id}`] = !SQ.isMore(id);
+    else {
+      const want = kind === "hide";
+      FB.want[`hide:${id}`] = want;
+      if (want) FB.recent.add(id);
+    }
+    fbPaint(id);
+    const k = kind === "more" ? "more" : "hide";
+    fbSync(k, id, isPlaceId(id) ? {} : cardAt(id));
+    // On the event page there's no card to fold away: say so and go back
+    if (kind === "hide" && U().screen === "quest" && !(el && el.closest("[data-fb-card]"))) {
+      toast("Hidden. Fewer like this, and less from that organizer.");
+      SQ.back();
+    }
+    if (kind === "unhide") {
+      const b = document.querySelector(`[data-fb-card="${CSS.escape(id)}"] [data-fb="hide"]`);
+      if (b) b.focus({ preventScroll: true });
+    } else if (kind === "hide") {
+      const u = el && el.closest("[data-fb-card]") && el.closest("[data-fb-card]").querySelector('[data-fb="unhide"]');
+      if (u) u.focus({ preventScroll: true });
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-fb]");
+    if (!b || b.disabled) return;
+    e.preventDefault();
+    e.stopPropagation();
+    fbTap(b.dataset.fb, b.dataset.arg, b);
+  }, true);
+  A.save = (id) => {
+    const n = fbId(id);
+    const want = !SQ.isSaved(n);
+    FB.want[`save:${n}`] = want;
+    toast(want ? "Saved to your Quest Log." : "Removed from saved.");
+    const p = fbSync("save", n, cardAt(id));
+    if (want && SQ.studyTask && SQ.studyTask.saving) SQ.studyTask.saving(Number(n), p);
+  };
+  // Share: the device's share sheet where there is one, else the link is copied
+  A.share = async (id) => {
+    const e = SQ.ev(id);
+    const url = `${location.origin}/?quest=${id}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: e ? e.title : "SideQuest", url });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    return A.copyLink(id);
+  };
   A.accept = async (id) => {
     await SQ.act("accept", { eventId: Number(id) });
     U().quest = Number(id);
@@ -395,20 +530,11 @@
     return "questlog";
   };
   A.addQuestTicket = () => A.addTicket(U().quest);
-  A.notForMe = async (id) => {
-    await SQ.act("notForMe", { eventId: Number(id), ...cardAt(id) });
-    toast("Got it. Fewer like this, and less from that organizer.");
-    if (U().screen === "quest") SQ.back();
-  };
-  A.undoNotForMe = async (id) => {
-    await SQ.act("undoNotForMe", { eventId: Number(id) });
-    toast("Back in your picks.");
-  };
+  // The same taps as actions (anything still using data-act="notForMe" / "moreLike"): optimistic too
+  A.notForMe = (id) => fbTap("hide", id);
+  A.undoNotForMe = (id) => fbTap("unhide", id);
   // "More like this": that event's vibes count for more in your taste (tap again to take it back)
-  A.moreLike = async (id) => {
-    const r = await SQ.act("moreLikeThis", { eventId: Number(id), ...cardAt(id) });
-    toast(r.more ? `More like this: ${(r.vibes || []).slice(0, 2).join(" and ").toLowerCase() || "noted"}.` : "Taken back.");
-  };
+  A.moreLike = (id) => fbTap("more", id);
   // Profile > Your taste: nudge a vibe up or down, take it out, or put it back to automatic
   A.tasteUp = (v) => setTaste(v, +1);
   A.tasteDown = (v) => setTaste(v, -1);
@@ -1296,7 +1422,7 @@
     const url = `${location.origin}/?quest=${id}`;
     try {
       await navigator.clipboard.writeText(url);
-      toast("Link copied.");
+      toast("Link copied");
     } catch {
       prompt("Copy this link", url);
     }

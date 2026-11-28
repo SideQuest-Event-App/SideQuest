@@ -377,7 +377,8 @@
     const t = Date.parse(e.startsAt) - SQ.now().getTime();
     return t > -3 * 36e5 && t < 7 * 864e5;
   };
-  const live = (e, u = me()) => !e.over && !e.ended && !u.notForMe.includes(e.id) && inWeek(e) && !(u.adult === false && SQ.is19(e));
+  const notHidden = (e, u = me()) => !u.notForMe.includes(e.id) || (SQ.hiddenNow && SQ.hiddenNow(e.id));
+  const live = (e, u = me()) => !e.over && !e.ended && notHidden(e, u) && inWeek(e) && !(u.adult === false && SQ.is19(e));
   // The feed's own order when it has one (best match first, with near-duplicates and things you've passed on moved down)
   const feedRank = (u = me()) => {
     const order = (u.feed && u.feed.order) || [];
@@ -399,7 +400,7 @@
   // Figma: Quest card (250 x 340, photo, scrim, match, save, info)
   // hero: the Sidequests tab's next-up card, with "Happening Tonight/Tomorrow/…" in place of the match pill and no bookmark
   function questCard(e, { hero = false } = {}) {
-    const saved = me().saved.includes(e.id);
+    const saved = SQ.isSaved(e.id);
     return `<div class="qcard${hero ? " log-hero" : ""}" role="button" tabindex="0" data-act="openQuest" data-arg="${e.id}" aria-label="${esc(e.title)}">
       ${poster(e)}<span class="scrim"></span>
       <div class="qcard-top">${hero ? SQ.tag(`Happening ${isToday(e) ? (hourOf(e) >= 17 ? "Tonight" : "Today") : SQ.whenLabel(e).split(" · ")[0]}`, "success") : `${pillFor(e).replace('class="match', 'class="match on-photo')}
@@ -551,13 +552,26 @@
   const TIER_WORD = { strong: "Strong match", close: "Close match", low: "Worth a look" };
   // Option A cards (PK2), the same design the Sidekick call uses: a tag with an icon, the facts that matter, one link
   // row cards (the list) carry "More like this" and "Not for me"; wild: the labelled Wildcard, with its reason
+  // More like this / Not for me on a card, and the folded card after Not for me ("Hidden · Undo"). actions.js runs
+  // them (data-fb): the state shows on the first tap and saves in the background. compact: icons only (posters).
+  function fbButtons(id, compact = false) {
+    const more = SQ.isMore(id);
+    const lab = (t) => (compact ? ` aria-label="${t}" title="${t}"` : "");
+    return `<div class="lx-acts fb-acts${compact ? " compact" : ""}">
+        <button class="lx-act fb-more${more ? " on" : ""}" data-fb="more" data-arg="${esc(id)}" data-fb-more="${esc(id)}" aria-pressed="${more}"${lab("More like this")}><span class="fb-ck" aria-hidden="true">✓</span>${icon("thumbUp", "sm")}<span class="fb-l">More like this</span></button>
+        <button class="lx-act fb-not" data-fb="hide" data-arg="${esc(id)}"${lab("Not for me")}>${icon("thumbDown", "sm")}<span class="fb-l">Not for me</span></button>
+      </div>`;
+  }
+  const fbGone = (id, title) => `<div class="fb-gone"><span class="fb-gt">${esc(title)}</span><span class="fb-gu" role="status">Hidden · <button class="fb-undo" data-fb="unhide" data-arg="${esc(id)}" aria-label="Undo, show ${esc(title)} again">Undo</button></span></div>`;
+  const fbCard = (id) => ` data-fb-card="${esc(id)}"${SQ.isHidden(id) ? ' data-fb-hidden="1"' : ""}`;
+  const fbCls = (id) => (SQ.isHidden(id) ? " fb-hidden" : "");
+  SQ.fbButtons = fbButtons;
   function lxEventCard(e, { row = false, sel = false, wild = null } = {}) {
     const t = pick(e) ? SQ.matchTier(matchOf(e)) : null;
     const link = e.ticketLink || e.sourceUrl;
     const why = pick(e) && pick(e).reason;
     const ctx = ctxOf(e);
-    const more = (me().moreLike || []).includes(e.id);
-    return `<div class="lx-card ev${row ? " row" : ""}${sel ? " on" : ""}${wild ? " wild" : ""}" data-id="e${e.id}"${row ? "" : ' role="listitem"'}>
+    return `<div class="lx-card ev${row ? " row" : ""}${sel ? " on" : ""}${wild ? " wild" : ""}${row ? fbCls(e.id) : ""}" data-id="e${e.id}"${row ? fbCard(e.id) : ' role="listitem"'}>
       <button class="lx-main" data-act="openQuest" data-arg="${e.id}">
         <span class="lx-top">${wild ? `<span class="kt ev wild">${icon("dice", "xs")}Wildcard</span>` : `<span class="kt ev">${icon("ticket", "xs")}Event</span>`}${t && !wild ? `<span class="lx-match ${t}"><i></i>${TIER_WORD[t].replace(" match", "")}</span>` : ""}</span>
         <span class="lx-title">${esc(e.title)}</span>
@@ -566,22 +580,20 @@
         ${wild ? `<span class="lx-why">${esc(wild)}</span>` : why ? `<span class="lx-why">${esc(why)}</span>` : ""}
         ${ctx && !wild && !(why || "").toLowerCase().includes(ctx.toLowerCase()) ? `<span class="lx-ctx">${esc(ctx.replace(/^./, (c) => c.toUpperCase()))}</span>` : ""}
       </button>
-      ${row ? `<div class="lx-acts">
-        <button class="lx-act${more ? " on" : ""}" data-act="moreLike" data-arg="${e.id}" aria-pressed="${more}">${icon("thumbUp", "sm")}More like this</button>
-        <button class="lx-act" data-act="notForMe" data-arg="${e.id}">${icon("thumbDown", "sm")}Not for me</button>
-      </div>` : ""}
+      ${row ? fbButtons(e.id) + fbGone(e.id, e.title) : ""}
       ${link ? `<a class="lx-link" href="${esc(link)}" target="_blank" rel="noopener">See tickets<span aria-hidden="true">›</span><span class="sr-only"> for ${esc(e.title)} (opens in a new tab)</span></a>`
         : `<button class="lx-link" data-act="openQuest" data-arg="${e.id}">See details<span aria-hidden="true">›</span></button>`}
     </div>`;
   }
   function lxPlaceCard(p, { row = false, sel = false } = {}) {
-    return `<div class="lx-card pl${row ? " row" : ""}${sel ? " on" : ""}" data-id="${esc(p.id)}"${row ? "" : ' role="listitem"'}>
+    return `<div class="lx-card pl${row ? " row" : ""}${sel ? " on" : ""}${row ? fbCls(p.id) : ""}" data-id="${esc(p.id)}"${row ? fbCard(p.id) : ' role="listitem"'}>
       <button class="lx-main" data-act="lxPin" data-arg="${esc(p.id)}" aria-label="${esc(`${p.title}, show on the map`)}">
         <span class="lx-top"><span class="kt pl">${icon("pin", "xs")}Place</span></span>
         <span class="lx-title">${esc(p.title)}</span>
         <span class="lx-when">${esc(p.hours)}</span>
         <span class="lx-meta">${esc(p.price)}</span>
       </button>
+      ${row ? fbButtons(p.id) + fbGone(p.id, p.title) : ""}
       ${p.url ? `<a class="lx-link" href="${esc(p.url)}" target="_blank" rel="noopener">Directions<span aria-hidden="true">›</span><span class="sr-only"> to ${esc(p.title)} (opens Google Maps)</span></a>` : ""}
       <span class="lx-attr">Place info from ${esc(p.attribution || "Google Maps")}</span>
     </div>`;
@@ -629,22 +641,22 @@
     const m = match != null ? match : pick(e) ? matchOf(e) : null;
     const meta = [e.neighbourhood, knownPrice(e)].filter((x) => x && x !== "N/A").join(" · ");
     const label = [e.title, datesLabel(g.dates), m != null ? `${m}% match` : "", meta].filter(Boolean).join(", ");
-    return `<div class="lx-card ev dx-poster ticket${wide ? " wide" : ""}${wild ? " wild" : ""}" data-id="e${e.id}" role="listitem">
+    return `<div class="lx-card ev dx-poster fb ticket${wide ? " wide" : ""}${wild ? " wild" : ""}${fbCls(e.id)}" data-id="e${e.id}" role="listitem"${fbCard(e.id)}>
       <button class="lx-main" data-act="openQuest" data-arg="${e.id}" aria-label="${esc(label)}">
         ${poster(e, "dx-img")}<span class="dx-fade" aria-hidden="true"></span>
         <span class="dx-badge">${wild ? "Wildcard" : esc(datesLabel(g.dates))}</span>${m != null ? SQ.matchRing(m, "dx-ring") : ""}
         <span class="dx-t">${esc(e.title)}</span>${meta ? `<span class="dx-m">${esc(meta)}</span>` : ""}
-      </button></div>`;
+      </button>${fbButtons(e.id, true)}${fbGone(e.id, e.title)}</div>`;
   }
   // A place poster: a tag with a rounded corner, hours, the match ring when it has one, title, area · price
   function plPoster(p, { match = null, wide = false } = {}) {
     const meta = [p.hood, shortPrice(p)].filter(Boolean).join(" · ");
-    return `<div class="lx-card pl dx-poster place${wide ? " wide" : ""}${U().lx && U().lx.sel === p.id ? " on" : ""}" data-id="${esc(p.id)}" role="listitem">
+    return `<div class="lx-card pl dx-poster fb place${wide ? " wide" : ""}${U().lx && U().lx.sel === p.id ? " on" : ""}${fbCls(p.id)}" data-id="${esc(p.id)}" role="listitem"${fbCard(p.id)}>
       <button class="lx-main" data-act="lxPin" data-arg="${esc(p.id)}" aria-label="${esc(`${p.title}, place${match != null ? `, ${match}% match` : ""}. Show it on the map`)}">
         ${ph(placePhoto(p), "dx-img")}<span class="dx-fade" aria-hidden="true"></span>
         <span class="dx-badge">${esc(shortHours(p) || "Place")}</span>${match != null ? SQ.matchRing(match, "dx-ring") : ""}
         <span class="dx-t">${esc(p.title)}</span>${meta ? `<span class="dx-m">${esc(meta)}</span>` : ""}
-      </button></div>`;
+      </button>${fbButtons(p.id, true)}${fbGone(p.id, p.title)}</div>`;
   }
   SQ.evPoster = evPoster;
   SQ.plPoster = plPoster;
@@ -683,15 +695,15 @@
     // Events come only from the GTA import: panned outside it, the sheet says so and shows places only
     const outside = !!L.outside;
     const evAll = outside ? [] : (picked ? wk : soonWeek()).filter((e) => passes(e));
-    const pls = L.places || [];
+    const pls = (L.places || []).filter((p) => !SQ.isHidden(p.id) || SQ.hiddenNow(p.id));
     const sel = L.sel;
     const showEv = tab !== "places", showPl = tab !== "events";
     const yours = SQ.lx.yourPins(sel);
     const yourIds = new Set(yours.map((p) => p.arg));
     const pins = [
-      ...(showEv ? [...evAll].filter((e) => e.venue && !yourIds.has(`e${e.id}`)).sort((a, b) => matchOf(b) - matchOf(a) || a.startsAt.localeCompare(b.startsAt)).slice(0, 60).map((e) => ({ lat: e.venue.lat, lng: e.venue.lng, kind: "event", tier: pick(e) ? SQ.matchTier(matchOf(e)) : "low", selected: sel === `e${e.id}`, act: "lxPin", arg: `e${e.id}`, label: e.title })) : []),
+      ...(showEv ? [...evAll].filter((e) => e.venue && !yourIds.has(`e${e.id}`) && !SQ.isHidden(e.id)).sort((a, b) => matchOf(b) - matchOf(a) || a.startsAt.localeCompare(b.startsAt)).slice(0, 60).map((e) => ({ lat: e.venue.lat, lng: e.venue.lng, kind: "event", tier: pick(e) ? SQ.matchTier(matchOf(e)) : "low", selected: sel === `e${e.id}`, act: "lxPin", arg: `e${e.id}`, label: e.title })) : []),
       ...yours,
-      ...(showPl ? pls.map((p) => ({ lat: p.lat, lng: p.lng, kind: "place", selected: sel === p.id, act: "lxPin", arg: p.id, label: p.title })) : []),
+      ...(showPl ? pls.filter((p) => !SQ.isHidden(p.id)).map((p) => ({ lat: p.lat, lng: p.lng, kind: "place", selected: sel === p.id, act: "lxPin", arg: p.id, label: p.title })) : []),
     ];
     const n = (showEv ? groupShows(evAll).length : 0) + (showPl ? pls.length : 0);
     const placesDue = L.placesState !== "done";
@@ -791,7 +803,7 @@
         <div class="section-head"><span class="t-data c-secondary">${lo}</span><span class="t-data c-secondary">${hi}</span></div>
       </div>`;
     // Custom: two pickers under the chips, From and To
-    const pickers = (type, [fromKey, toKey], extra = {}) => `<div class="field-row two">${field("From", `df.${fromKey}`, f[fromKey], type, "", { "data-change": "dfRange", ...extra })}${field("To", `df.${toKey}`, f[toKey], type, "", { "data-change": "dfRange", ...extra })}</div>`;
+    const pickers = (type, keys) => dfPicker(type, keys);
     const fromSearch = U().history[U().history.length - 1] === "search";
     return screen(`<div class="pad stack" style="gap:20px;padding-top:8px">
       ${group("Category", chip("Any", !f.cats.length, { "data-act": "dfCats", "data-arg": "" }) + CAT_TILES.map((c) => chip(c, f.cats.includes(c), { "data-act": "dfCat", "data-arg": c })).join(""))}
@@ -803,8 +815,87 @@
       <hr class="divider">${slider("Distance from home", "dist", distCap(f) ?? DIST_MAX, DIST_MIN, DIST_MAX, 1, "distCapLabel", "dfDist", ["1 km", "Within 10 km"], distCap(f) == null ? "Anywhere" : "")}
       <hr class="divider">${group("Who’s going", chip("Anyone", !f.friends, { "data-act": "dfFriends", "data-arg": "" }) + chip("Friends", f.friends, { "data-act": "dfFriends", "data-arg": "1" }, "crew"))}
       <hr class="divider">${group("Amenities", AMEN.map(([l, , ic]) => chip(l, f.amen.includes(l), { "data-act": "dfAmen", "data-arg": l }, ic || "")).join(""))}
-    </div>`, { title: "Filters", close: true, footer: `<div class="footer-bar row">${btn("Clear", { "data-act": "dfClear", style: "width:110px;flex:none" }, "outline")}${btn(fromSearch ? "Show results" : `Show ${n} sidequest${n === 1 ? "" : "s"}`, { "data-back": "" })}</div>` });
+    </div>`, { title: "Filters", close: true, footer: `<div class="footer-bar row">${btn("Clear", { "data-act": "dfClear", style: "width:110px;flex:none" }, "outline")}${btn(fromSearch ? "Show results" : showLabel(n), { "data-back": "", id: "df-show", "data-count": fromSearch ? "" : "1" })}</div>` });
   } };
+  const showLabel = (n) => `Show ${n} sidequest${n === 1 ? "" : "s"}`;
+
+  /* Filters > Date or Time of day > Custom: From and To fields, and one picker under them (a scrolling list of days
+     or half hours) that stays open until Done. Picking only changes that field, the list's highlight and the count
+     on Show: nothing else redraws, so the picker never reloads or flashes. U().dfPick is the field being picked
+     ("from" / "to" / "todFrom" / "todTo"), so a background re-render keeps it open. */
+  const PICK_TYPE = { from: "date", to: "date", todFrom: "time", todTo: "time" };
+  const pickLabel = (type, v) => (v ? (type === "date" ? dayShort(v) : clockShort(v)) : "Any");
+  function pickOptions(type) {
+    if (type === "time") return ["", ...Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`)];
+    const out = [""];
+    const d = new Date(`${SQ.dayKey(SQ.now())}T12:00:00`);
+    for (let i = 0; i < 60; i++) { out.push(SQ.dayKey(d)); d.setDate(d.getDate() + 1); }
+    return out;
+  }
+  const optLabel = (type, v) => (!v ? (type === "date" ? "Any day" : "Any time") : type === "date" ? new Date(`${v}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : clockShort(v));
+  function pickWheel(key) {
+    const type = PICK_TYPE[key];
+    const v = DF()[key] || "";
+    const name = `${key === "from" || key === "todFrom" ? "From" : "To"} ${type === "date" ? "day" : "time"}`;
+    return `<div class="dfp-wheel" role="listbox" id="dfp-wheel" aria-label="${name}" data-key="${key}">${pickOptions(type).map((o) => `<button type="button" class="dfp-opt${o === v ? " on" : ""}" role="option" aria-selected="${o === v}" data-dfp-opt="${o}">${esc(optLabel(type, o))}</button>`).join("")}</div>`;
+  }
+  function dfPicker(type, [fromKey, toKey]) {
+    const f = DF();
+    const open = [fromKey, toKey].includes(U().dfPick) ? U().dfPick : null;
+    const fieldBtn = (key, label) => `<button type="button" class="dfp-f${open === key ? " act" : ""}" data-dfp-field="${key}" aria-expanded="${open === key}" aria-controls="dfp-wheel"><small>${label}</small><b data-dfp-val="${key}">${esc(pickLabel(type, f[key]))}</b></button>`;
+    if (open) setTimeout(() => scrollWheel(), 0);
+    return `<div class="dfp" data-dfp="${type}">
+        <div class="dfp-fields" role="group" aria-label="Custom ${type === "date" ? "dates" : "time of day"}">${fieldBtn(fromKey, "From")}<span class="dfp-arrow" aria-hidden="true">→</span>${fieldBtn(toKey, "To")}</div>
+        ${open ? pickPop(open) : ""}
+      </div>`;
+  }
+  const pickPop = (key) => `<div class="dfp-pop">${pickWheel(key)}<button type="button" class="btn btn-primary dfp-done" data-dfp-done>Done</button></div>`;
+  function scrollWheel() {
+    const w = document.querySelector("#dfp-wheel");
+    if (!w) return;
+    const on = w.querySelector(".dfp-opt.on") || w.querySelector('[data-dfp-opt="19:00"]') || w.querySelector(".dfp-opt");
+    if (on) w.scrollTop = on.offsetTop - (w.clientHeight - on.offsetHeight) / 2;
+  }
+  // The count on Show, in place
+  function dfCount() {
+    const b = document.getElementById("df-show");
+    if (b && b.dataset.count) {
+      const span = b.querySelector("span") || b;
+      span.textContent = showLabel(weekly().filter((e) => passes(e)).length);
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("[data-dfp-opt], [data-dfp-field], [data-dfp-done]");
+    if (!t || U().screen !== "filters") return;
+    e.preventDefault();
+    e.stopPropagation();
+    const box = t.closest(".dfp");
+    if (t.hasAttribute("data-dfp-opt")) {
+      const w = t.closest(".dfp-wheel");
+      const key = w.dataset.key;
+      DF()[key] = t.dataset.dfpOpt;
+      w.querySelectorAll(".dfp-opt").forEach((o) => { const on = o === t; o.classList.toggle("on", on); o.setAttribute("aria-selected", String(on)); });
+      const val = box.querySelector(`[data-dfp-val="${key}"]`);
+      if (val) val.textContent = pickLabel(PICK_TYPE[key], DF()[key]);
+      dfCount();
+    } else if (t.hasAttribute("data-dfp-field")) {
+      const key = t.dataset.dfpField;
+      U().dfPick = key;
+      box.querySelectorAll(".dfp-f").forEach((b) => { const on = b === t; b.classList.toggle("act", on); b.setAttribute("aria-expanded", String(on)); });
+      const pop = box.querySelector(".dfp-pop");
+      if (pop) pop.querySelector(".dfp-wheel").outerHTML = pickWheel(key);
+      else box.insertAdjacentHTML("beforeend", pickPop(key));
+      scrollWheel();
+    } else {
+      const key = U().dfPick;
+      U().dfPick = null;
+      const pop = box.querySelector(".dfp-pop");
+      if (pop) pop.remove();
+      box.querySelectorAll(".dfp-f").forEach((b) => { b.classList.remove("act"); b.setAttribute("aria-expanded", "false"); });
+      const f = box.querySelector(`[data-dfp-field="${key}"]`);
+      if (f) f.focus({ preventScroll: true });
+    }
+  }, true);
 
   // Figma: Weekly Quests · full list
   const WEEK_TABS = [["All", () => true], ["Tonight", (e) => isToday(e) && hourOf(e) >= 17], ["Weekend", isWeekend], ["Free", (e) => e.price === 0]];
@@ -868,7 +959,7 @@
     } else if (s.loading) body = SQ.waiting(s.since, { skeleton: SQ.sk.rows(5), message: `Finding sidequests for "${s.ran}"…` });
     else if (s.error) body = SQ.errorBlock("Couldn't load your results", "Something went wrong on our side. Your search is still here.", "searchRetry");
     else if (r) {
-      const hits = s.matches.filter((m) => ev(m.id) && !u.notForMe.includes(m.id));
+      const hits = s.matches.filter((m) => ev(m.id) && notHidden(ev(m.id), u));
       const pls = s.places || [];
       const kind = s.kind || "all";
       // One list of events and places, both ranked by the same score (how well each matches the words, plus your
@@ -880,11 +971,12 @@
       const done = !s.loadingMore && s.shown >= list.length && (kind === "places" || !s.more);
       const hit = (m) => {
         const e = ev(m.id);
-        return `<div class="search-hit">
+        return `<div class="search-hit${fbCls(e.id)}"${fbCard(e.id)}>
           <span class="lx-top"><span class="kt ev">${icon("ticket", "xs")}Event</span></span>
           <button class="quest-row" data-act="openQuest" data-arg="${e.id}">${poster(e)}<span class="text"><span>${esc(e.title)}</span><span>${esc(qMeta(e))}</span></span>${SQ.matchPill(m.match)}</button>
           ${m.reason ? `<p class="hit-reason">${icon("sparkle")}<span>${esc(m.reason)}</span></p>` : ""}
-          <button class="hit-not" data-act="notForMe" data-arg="${e.id}">${icon("thumbDown")}Not for me</button>
+          <button class="hit-not" data-fb="hide" data-arg="${e.id}">${icon("thumbDown")}Not for me</button>
+          ${fbGone(e.id, e.title)}
         </div>`;
       };
       const row = (x) => (x.kind === "event" ? hit(x.m) : `<div class="search-hit">${lxPlaceCard(x.p, { row: true })}</div>`);
@@ -983,6 +1075,9 @@
     return t ? [String(t).replace(/^./, (c) => c.toUpperCase())] : [];
   };
   SQ.realHost = realHost;
+  // Copy link (a link icon, "Link copied") and Share (the share arrow), never one icon for both
+  const linkBtns = (e, style = "raised") => `<button class="qd-pill ${style}" data-act="copyLink" data-arg="${e.id}">${icon("link", "sm")}<span>Copy link</span></button><button class="qd-pill ${style}" data-act="share" data-arg="${e.id}">${icon("share", "sm")}<span>Share</span></button>`;
+  SQ.linkBtns = linkBtns;
   S.quest = { role: "attendee", label: "Quest detail", render: () => {
     const e = ev(U().quest) || SQ.d.events[0];
     const u = me();
@@ -990,7 +1085,7 @@
     const friends = e.friends || [];
     const going = [...new Set([...friends, ...(e.attendees || [])])];
     const following = u.following.includes(e.organizer.name);
-    const saved = u.saved.includes(e.id);
+    const saved = SQ.isSaved ? SQ.isSaved(e.id) : u.saved.includes(e.id);
     const logged = u.log[e.id];
     const fromReq = e.fromRequest && req(e.fromRequest);
     const adult = SQ.is19(e);
@@ -1019,7 +1114,7 @@
         <div class="qd-nav">
           ${iconBtn("back", { "data-back": "", "aria-label": "Back" }, "raised")}
           <span class="grow"></span>
-          ${iconBtn("share", { "data-act": "share", "data-arg": e.id, "aria-label": "Share" }, "raised")}
+          ${linkBtns(e)}
           ${SQ.listBtn ? SQ.listBtn(e, "raised") : ""}
           ${iconBtn(saved ? "bookmarkFill" : "bookmark", { "data-act": "save", "data-arg": e.id, "aria-label": saved ? "Saved" : "Save", "aria-pressed": String(saved) }, "raised")}
         </div>
@@ -1063,7 +1158,7 @@
         ${(() => { const about = e.details && String(e.description || "").length < 80 ? e.details : e.description; return about && about !== "N/A" ? `<div class="qd-group"><span class="overline">About</span><p class="t-body-m c-secondary qd-about">${esc(about)}</p></div>` : ""; })()}
         ${verifyCard(e)}
         ${flagSection(e)}
-        ${!logged ? `<div class="row" style="gap:8px"><button class="btn btn-ghost m" data-act="moreLike" data-arg="${e.id}" aria-pressed="${(me().moreLike || []).includes(e.id)}">${icon("thumbUp")}More like this</button><button class="btn btn-ghost m" data-act="notForMe" data-arg="${e.id}">${icon("thumbDown")}Not for me</button></div>` : ""}
+        ${!logged ? fbButtons(e.id) : ""}
       </div>`, { footer, cls: "bleed" });
   } };
 

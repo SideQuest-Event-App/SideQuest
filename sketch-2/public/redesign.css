@@ -235,3 +235,35 @@
 .sq-opt { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .sq-opt-open { overflow: hidden; }
 .sq-opt .ellipsis { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- More like this / Not for me (actions.js: optimistic, saved in the background) ---------- */
+.fb-ck { display: none; font-weight: 700; }
+.lx-act.fb-more.on { background: var(--action-primary-edge); border-color: var(--action-primary-edge); color: #fff; }
+.lx-act.fb-more.on .fb-ck { display: inline; }
+/* Posters carry them as two icon buttons on a strip under the poster's band */
+.dx-poster.fb { height: 252px; background: var(--bg-surface); }
+.dx-poster.fb.wide { height: 262px; }
+.dx-poster.fb .lx-main { bottom: 52px; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.dx-poster .fb-acts { position: absolute; left: 8px; right: 8px; bottom: 4px; margin: 0; gap: 6px; }
+.dx-poster.place .fb-acts { right: 40px; }
+.fb-acts.compact .lx-act { min-height: 44px; padding: 0 6px; gap: 4px; }
+.fb-acts.compact .fb-l { display: none; }
+/* Not for me folds the card to "Hidden · Undo" in its place (a poster keeps its size: nothing jumps) */
+.fb-gone { display: none; }
+.fb-hidden > :not(.fb-gone) { display: none !important; }
+.fb-hidden > .fb-gone { display: flex; }
+.fb-gone { align-items: center; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; padding: 4px 12px; font-size: 14px; line-height: 20px; color: var(--text-secondary); min-width: 0; }
+.fb-gt { font-weight: 600; color: var(--text-primary); min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fb-undo { background: none; border: 0; padding: 0 4px; min-height: 44px; color: var(--text-accent); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.dx-poster.fb-hidden { -webkit-mask: none; mask: none; box-shadow: 0 0 0 1px var(--border-subtle); }
+.dx-poster.fb-hidden .fb-gone { position: absolute; inset: 0; flex-direction: column; justify-content: center; text-align: center; padding: 12px; }
+.lx-card.row.fb-hidden, .search-hit.fb-hidden { padding-top: 4px; padding-bottom: 4px; }
+
+/* Copy link and Share on the event page: two labelled pills, a link icon and the share arrow */
+.qd-pill { display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; overflow: hidden; height: 44px; padding: 0 11px; border-radius: 999px; border: 0; background: var(--bg-raised); color: var(--text-primary); font-weight: 600; font-size: 13px; line-height: 18px; white-space: nowrap; cursor: pointer; }
+.qd-pill .ic { width: 16px; height: 16px; flex: none; }
+.qd-pill span { overflow: hidden; text-overflow: ellipsis; }
+.qd-nav:has(.qd-pill) { left: 16px; right: 16px; gap: 6px; }
+.qd-nav:has(.qd-pill) .grow { display: none; }
+.qd-nav:has(.qd-pill) > .icon-btn:first-child { margin-right: auto; }
+.qd-nav > .icon-btn { flex: none; }

@@ -273,9 +273,9 @@
     q8: { n: 8, text: "What do you usually spend on a night out?", type: "one", style: "pills", opts: SPEND_OPTS },
     q9: { n: 9, text: "How many people do you usually go out with?", type: "one", style: "seg", opts: [["1", "Just me"], ["2", "2"], ["3-4", "3–4"], ["5+", "5+"]] },
     q10: { n: 10, text: "In your friend group, who usually makes the plan?", type: "one", style: "pills", opts: [["me", "Me"], ["someone-else", "Someone else"], ["we-vote", "We vote"], ["nobody", "Honestly, nobody"]] },
-    q11: { n: 11, text: "What most often stops a plan from happening?", type: "one", style: "pills", opts: [["cost", "Cost"], ["timing", "Timing"], ["no-one-decides", "No one decides"], ["too-far", "Too far"], ["nothing-appeals", "Nothing appeals"], ["something-else", "Something else"]] },
-    q12: { n: 12, text: "Think about your last night out. What kind was it, roughly what did it cost, and how far did you travel?", type: "parts", hint: "(pick from the lists above)",
-      parts: [["kind", "What kind was it?", "pills", [...VIBE_OPTS, ["other", "Other"]]], ["cost", "Roughly what did it cost?", "pills", SPEND_OPTS], ["travel", "How far did you travel?", "seg", TRAVEL_OPTS, "minutes"]] },
+    q11: { n: 11, text: "Which factor most commonly keeps a plan from moving forward?", type: "one", style: "pills", opts: [["cost", "Cost"], ["timing", "Timing"], ["no-one-decides", "No one decides"], ["too-far", "Too far"], ["nothing-appeals", "Nothing appeals"], ["something-else", "Something else"]] },
+    q12: { n: 12, text: "Think about your most recent night out. Select the options below that best describe the type of outing, approximate cost, and travel time in minutes.", type: "parts",
+      parts: [["kind", "Type of outing:", "pills", [...VIBE_OPTS, ["other", "Other"]]], ["cost", "Approximate cost:", "pills", SPEND_OPTS], ["travel", "Travel time (minutes):", "seg", TRAVEL_OPTS]] },
   };
   const QPARTS = [["q1", "q2", "q3"], ["q4", "q5", "q6"], ["q7", "q8", "q9"], ["q10", "q11", "q12"]];
   const qa = { answers: {}, skipped: new Set(), part: 1 };
@@ -302,7 +302,7 @@
         <p class="slide-v" id="${id}-v">${touched ? esc(q.words[val - 1]) : "Not answered yet. Move the slider to choose."}</p></div>`;
     } else if (q.type === "parts") {
       const o = v || {};
-      body = `<p class="small hint12">${q.hint}</p>${q.parts.map(([k, label, style, opts, unit]) => `<p class="sublab" id="${id}-${k}-t">${label}</p>${radios(`${id}-${k}`, `${id}-${k}-t`, opts, style, o[k], unit)}`).join("")}`;
+      body = `${q.parts.map(([k, label, style, opts, unit]) => `<p class="sublab" id="${id}-${k}-t">${label}</p>${radios(`${id}-${k}`, `${id}-${k}-t`, opts, style, o[k], unit)}`).join("")}`;
     }
     return `<section class="qc ${skipped ? "skipped" : ""}" id="card-${id}" aria-labelledby="${id}-t">
       <div class="qtop"><span class="qn" aria-hidden="true">Q${q.n}</span><button type="button" class="skipb" data-skip="${id}" aria-pressed="${skipped}" aria-describedby="${id}-t">${skipped ? "Skipped · Undo" : "Skip"}</button></div>
