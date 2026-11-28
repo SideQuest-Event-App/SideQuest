@@ -220,9 +220,11 @@ async function a11y(page, where) {
       assert(await asia.locator("#planShare").isVisible(), "share options open");
       const wa = await asia.getAttribute('#planShare a[href^="https://wa.me/"]', "href");
       assert(decodeURIComponent(wa).includes(title), "the WhatsApp share carries the plan");
-      await until(() => room.said.some((x) => x.move === "wrap"), 9000, "the goodbye line");
-      const bye = room.said.filter((x) => x.move === "wrap").pop().text;
-      assert(/see you|have the best|enjoy|lovely/i.test(bye), `a warm goodbye: ${bye}`);
+      // One short, fixed closing line, and nothing after it
+      const bye = room.said.filter((x) => x.move === "locked").pop().text;
+      assert(["Locked in. Enjoy your night!", "All set. Enjoy your evening."].includes(bye), `the closing line: ${bye}`);
+      await new Promise((r) => setTimeout(r, 6500));
+      assert(!room.said.some((x) => x.move === "wrap"), "no goodbye speech after it");
       await asia.waitForFunction((t) => document.getElementById("doneSay").textContent.includes(t.slice(0, 20)), bye, { timeout: 4000 });
       await asia.screenshot({ path: path.join(SHOTS, "recap.png") });
       await asia.screenshot({ path: path.join(SHOTS, "recap-full.png"), fullPage: true });

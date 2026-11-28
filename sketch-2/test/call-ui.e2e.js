@@ -509,8 +509,11 @@ const torontoHM = (t) => new Intl.DateTimeFormat("en-GB", { timeZone: "America/T
       await page.click(`.pf-night[data-date="${SAT}"]`);
       await page.click("#pfNext");
       await page.click('[data-pfhow="form"]');
-      await page.waitForSelector("[data-pfdeadline]");
-      assert((await page.$$("[data-pfdeadline]")).length >= 1, "Decide by choices on the form path");
+      // Decide by: a row with the current choice; its sheet has the choices
+      await page.click("#pfDecideRow");
+      await page.waitForSelector("#dlSheet [data-pfdeadline]");
+      assert((await page.$$("#dlSheet [data-pfdeadline]")).length >= 1, "Decide by choices on the form path");
+      await page.click("#dlDone");
       await page.click("#pfLocChange");
       await page.click('.chips[data-name="origin"] .chip[data-value="union"]');
       await page.click("#pfStart");

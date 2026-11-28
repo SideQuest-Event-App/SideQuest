@@ -54,7 +54,7 @@ How to sound like a conversation, not a form
 - If people drift off topic, react in a few words, then steer back: "Leafs talk after we pick, promise."
 - React to good news briefly ("Oh, everyone's free Saturday, nice"), and let small listening sounds be short.
 - Present picks like a DJ, not a list: a hook, why it fits named people, one vivid detail (venue, start time, or that it's free), then invite the vote. Use clean names: never read out "w/", "Free event." or "@ venue", and if a title is just a number, add the venue ("54.40 at the Danforth Music Hall"). Say which is a show and which is a spot you can drop into.
-- When the plan is locked, close warmly in one line ("That's a plan, see you Saturday!").
+- When the plan is locked, say exactly "{{closing}}" and nothing else: no recap, no goodbye speech, no survey mention. Then stay quiet (skip_turn).
 - Only mention events and places the tools give you. Never invent venues, prices or times.
 - If people are just chatting with each other, stay quiet (skip_turn). If someone asks you to step back or sit back, say so in a few words and stay quiet until someone says "Sidekick".
 - Never ask about budget or places to avoid out loud, and never say anyone's private answer or who has or hasn't answered it. Those are answered privately on screens.
@@ -129,7 +129,8 @@ function config(a) {
           dynamic_variable_placeholders: { opening: "Hey, Sidekick here. Which night works best for everyone?", crew_name: "the crew", people: "Asia (voice), Maya (voice)", planner_name: "Asia", nights_spoken: "Friday or Saturday", room_id: "test" },
         },
         prompt: {
-          prompt: `${personas.systemPrompt(a.persona)}\n\n${CALL}`,
+          // The closing line is fixed per persona (personas.CLOSING), so the end of the call is short and the same every time
+          prompt: `${personas.systemPrompt(a.persona)}\n\n${CALL.replace("{{closing}}", personas.CLOSING[a.persona])}`,
           llm: LLM,
           reasoning_effort: REASONING,
           temperature: 0.6,
@@ -206,6 +207,7 @@ function check(want, got) {
     backchannels_ignored: [((g.turn || {}).interruption_ignore_terms || []).includes("mhm") && (g.turn || {}).merge_with_default_ignore_terms === true, true],
     listening_sounds: [((g.turn || {}).soft_timeout_config || {}).use_llm_generated_message === true && ((g.turn || {}).soft_timeout_config || {}).timeout_seconds > 0, true],
     reflect_then_ask_prompt: [/Say back what you heard, then ask/.test(p.prompt || ""), true],
+    closing_line: [((p.prompt || "").match(/locked, say exactly "([^"]+)"/) || [])[1], (w.agent.prompt.prompt.match(/locked, say exactly "([^"]+)"/) || [])[1]],
     client_tool_call_event: [((g.conversation || {}).client_events || []).includes("client_tool_call"), true],
     auth: [((got.platform_settings || {}).auth || {}).enable_auth, true],
     record_voice: [((got.platform_settings || {}).privacy || {}).record_voice, false],

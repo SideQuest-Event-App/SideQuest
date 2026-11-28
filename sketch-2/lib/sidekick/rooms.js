@@ -26,6 +26,11 @@ const rooms = new Map();
 const SUMMARY_FILE = path.join(__dirname, "..", "..", "data", "sidekick-summaries.jsonl");
 const QUIET_MS = 900; // wait this long after the last line before thinking, so Sidekick never cuts in
 const QUIET_ASKED_MS = 400; // shorter when someone just spoke to Sidekick ("Sidekick, ..."): they're waiting on it
+const QUIET_ANSWER_MS = 500; // shorter when the line clearly answers the open question ("Saturday"): nothing more to wait for
+// The only moves the AI writes: open questions to Sidekick, the picks, and the first hello. Everything else is said at
+// once from the line book (the AI's few seconds made every reply late), and the facts are read by keyword when the
+// line plainly answers the open question.
+const AI_MOVES = new Set(["answer", "picks", "welcome", "checkin"]);
 // Alone on a call: wait this long for a second person, then Sidekick leads anyway (straight away if they talk to it)
 const SOLO_MS = () => Number(process.env.SIDEKICK_SOLO_MS || 4000);
 // The live voice connected but says nothing this long after the start or after someone speaks: hand back to the built-in voice
@@ -127,6 +132,7 @@ function createRoom({ crew, planner, nights, persona, members, form, path: how, 
     heard: [], // public facts as they land, with names, for saying back and the "what I heard" chips (memory only)
     unclear: null, // one person's unclear answer ("maybe Friday, or Saturday?"), asked about by name
     aside: null, // off-topic chatter to react to briefly before steering back
+    readDone: [], // ids of Sidekick's lines a phone finished reading aloud (POST read)
     invited: {}, // people invited in by name after going quiet (once each)
     context: { weather: weather.at }, // read by plan.js score(); no forecast cached means no effect
     history: [], // each pick shown, with everyone's fit, so later picks favour whoever was served least
@@ -534,6 +540,13 @@ function extractKeywords(room, lines) {
   return { updates, unclear, addressed_sidekick: addressed, question: addressed ? lines[lines.length - 1].text : "" };
 }
 
+// The keyword reading answers the question Sidekick has open (and nobody spoke to Sidekick, which the AI answers)
+function answersOpen(room, kw) {
+  const slot = room.card && room.card.slot;
+  if (!slot || !P.SLOTS[slot] || kw.addressed_sidekick) return false;
+  return (kw.updates || []).some((u) => u.slot === slot) || (kw.unclear || []).some((u) => u.slot === slot);
+}
+
 function applyUpdates(room, out, lines) {
   for (const u of out.updates || []) {
     if ((u.confidence || 0) < 0.5) continue;
@@ -585,7 +598,7 @@ async function speak(room, move, c = {}) {
     const suggestion = personas.fallbackLine(room.persona, key, ctx, recentSaid);
     room.nextMove = { move, slot: c.slot || null, todo: moveText(room, move, c), example: suggestion, at: now() };
     if (move === "picks") agentNote(room, `[app] Two picks are on everyone's screens now. ${moveText(room, move, c)} Present them at the next natural pause.`);
-    if (move === "locked") agentNote(room, `[app] The planner locked the plan: ${c.pick}. Confirm it warmly in one short sentence.`);
+    if (move === "locked") agentNote(room, `[app] The planner locked the plan: ${c.pick}. Say exactly "${personas.CLOSING[personas.resolve(room.persona)]}" and nothing else, then stay quiet (skip_turn).`);
     if (move === "wrap") agentNote(room, "[app] Two quick survey questions are on everyone's screen now. Mention them once, briefly.");
     track("sk_said", { sessionId: room.id, persona: room.persona, move, ai: false, agent: true });
     return { id: id(4), text: suggestion, move, at: now(), agent: true };
@@ -595,7 +608,7 @@ async function speak(room, move, c = {}) {
   let late = Boolean(c.late);
   // The line book's line for this move: said as is without the AI, and given to the AI as a draft
   const draft = personas.fallbackLine(room.persona, keyOf(late), ctx, recentSaid);
-  if (claude.available() && !late && !EXACT_MOVES.has(move)) {
+  if (claude.available() && !late && !EXACT_MOVES.has(move) && AI_MOVES.has(move)) {
     const origins = Array.isArray(f.origin.value) && f.origin.value.length ? f.origin.value : ["union"];
     const list = (c.events || []).slice(0, 4).map((e) => `- ${eventBrief(e, origins)}`).join("\n");
     const opts = c.slot ? P.optionsFor(c.slot, room).map(([, l]) => l).join(", ") : "";
@@ -639,11 +652,23 @@ Your move: ${moves[move]}`;
   if (!text) text = late && c.lateKey ? personas.fallbackLine(room.persona, lineKey, ctx, recentSaid) : draft;
   // The typed chat thread gets a shorter version, and quick replies for the question just asked
   const line = { id: id(4), text, move, at: now(), chat: personas.chatLine(room.persona, lineKey, ctx) || talk.chatText(text), quick: quickFor(room, move, c) };
+  if (move === "picks") line.split = picksSplit(text, c);
+  tts.warm(text, room.persona); // the voice starts being made now, before the phones hear about the line
   room.said.push(line);
   if (room.said.length > 20) room.said.shift();
   room.lastSaidAt = now();
   track("sk_said", { sessionId: room.id, persona: room.persona, move, ai: usedAI, late: late || undefined, words: text.split(/\s+/).length });
   return line;
+}
+
+// Where the second pick starts in the picks line (a character index), so the phones can light up the card being
+// read: the second pick's spoken name or story, else the "second"/"or" that joins them, else the middle
+function picksSplit(text, c) {
+  const t = String(text).toLowerCase();
+  const tries = [(c.short || [])[1], (c.story || [])[1], (c.picks || [])[1]].filter(Boolean).map((x) => String(x).toLowerCase().split(/[,(]/)[0].trim().slice(0, 24));
+  for (const x of tries) { const i = x.length > 3 ? t.indexOf(x) : -1; if (i > 0) return i; }
+  const m = t.match(/;\s*(or|second)\b|\bsecond,|\bor\b/);
+  return m && m.index > t.length * 0.2 ? m.index : Math.round(t.length / 2);
 }
 
 const DAY = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
@@ -903,7 +928,9 @@ async function think(room) {
     if (lines.length) {
       let out;
       try {
-        out = claude.available() ? await extract(room, lines) : extractKeywords(room, lines);
+        // A line that plainly answers the open question ("Saturday") is read by keyword at once; the AI reads the rest
+        const kw = extractKeywords(room, lines);
+        out = claude.available() && !answersOpen(room, kw) ? await extract(room, lines) : kw;
       } catch (err) {
         console.error(err.message);
         out = extractKeywords(room, lines);
@@ -1023,7 +1050,8 @@ async function decideNow(room, { forcePicks = false } = {}) {
   const f = factsOf(room);
   const r = P.readiness(events, room, f);
   // The agent paces itself; the built-in voice keeps a gap between lines (a direct question skips it, above)
-  const canSpeak = () => room.agentMode || !room.lastSaidAt || now() - room.lastSaidAt > MIN_GAP_MS;
+  // Someone answered since Sidekick's last line: it replies now (the gap only keeps it from talking twice in a row)
+  const canSpeak = () => room.agentMode || !room.lastSaidAt || now() - room.lastSaidAt > MIN_GAP_MS || room.lines.some((l) => l.at > room.lastSaidAt);
 
   if (forcePicks && room.offer) { acceptOffer(room); return decideNow(room, { forcePicks }); }
   if (room.addressed) {
@@ -1832,6 +1860,7 @@ function viewFor(room, pid) {
     mode: room.mode,
     modeCloseAt: room.mode === "voting" ? room.modeCloseAt || null : null,
     sidekick: room.said.slice(-3),
+    readDone: room.readDone.slice(-6), // Sidekick's lines a phone has finished reading aloud
     picks: room.picks && room.picks.length ? room.picks : null, // [] while they're being found
     wildcard: room.picks && room.picks.length ? room.wildcard : null,
     thinking: thinkingView(room), // "Finding your two picks": { steps: [{ label, state }], startedAt }, or null
@@ -2068,7 +2097,18 @@ async function handle(req, res, url, { readBody, sendJSON }) {
       broadcast(room);
       // Someone spoke to Sidekick: answer after a short pause instead of the usual one. Anyone who keeps
       // talking pushes it back again (each line restarts the wait), so Sidekick still never cuts in.
-      schedule(room, room.addressed === out ? QUIET_ASKED_MS : QUIET_MS);
+      schedule(room, room.addressed === out ? QUIET_ASKED_MS : answersOpen(room, extractKeywords(room, [out])) ? QUIET_ANSWER_MS : QUIET_MS);
+      return sendJSON(res, 200, { ok: true });
+    }
+    // A phone finished reading one of Sidekick's lines aloud: the other phones move on with it (the picks' vote
+    // buttons, the ended screen), instead of guessing how long it took
+    if (action === "read") {
+      const lineId = String(body.id || "");
+      if (room.said.some((x) => x.id === lineId) && !room.readDone.includes(lineId)) {
+        room.readDone.push(lineId);
+        if (room.readDone.length > 12) room.readDone.shift();
+        broadcast(room);
+      }
       return sendJSON(res, 200, { ok: true });
     }
     if (action === "audio") {
@@ -2221,10 +2261,8 @@ async function handle(req, res, url, { readBody, sendJSON }) {
       room.locked = room.picks.find((p) => p.id === chosen) || room.picks[0];
       for (const p of P.crew(room)) callside.learn(room, p, "accept", room.locked.id);
       try { callside.saveRecap(room); } catch (err) { console.error("Couldn't save call recaps:", err.message); }
-      speak(room, "locked", { pick: talk.spokenTitle(room.locked.title, String(room.locked.where || "").split(",")[0]) }).then(() => {
-        broadcast(room);
-        setTimeout(() => speak(room, "wrap", {}).then(() => broadcast(room)), 6000).unref();
-      });
+      // One short closing line and nothing after it (the survey questions are on screen)
+      speak(room, "locked", { pick: talk.spokenTitle(room.locked.title, String(room.locked.where || "").split(",")[0]) }).then(() => broadcast(room));
       room.status = "locked";
       track("plan_locked", { sessionId: room.id, persona: room.persona, eventId: room.locked.id, secs: Math.round((now() - room.createdAt) / 1000), votes: Object.keys(room.votes).length });
       broadcast(room);
@@ -2338,7 +2376,7 @@ async function nextMove(room) {
   let move;
   if (room.confirm) move = { next_move: "confirm", what_to_do: `You have everything you need; the confirmation card is on everyone's screens. Say it in one short line with the recap (${recapText(room.confirm.facts, ", ")}), then wait: the steps and picks follow on their own, unless someone wants to change something.`, example_line: fresh && fresh.move === "confirm" ? fresh.example : personas.fallbackLine(room.persona, "confirm", { recap: recapText(room.confirm.facts, ", ") }) };
   else if (room.picking || (room.think && !(room.picks && room.picks.length))) move = findingPicks(room);
-  else if (room.locked) move = { next_move: "locked", what_to_do: `The plan is locked: ${cleanTitle(room.locked.title)}. If you haven't yet, confirm it in one sentence and point to the two quick survey questions on screen. Otherwise stay quiet (skip_turn).` };
+  else if (room.locked) move = { next_move: "locked", what_to_do: `The plan is locked: ${cleanTitle(room.locked.title)}. If you haven't yet, say exactly "${personas.CLOSING[personas.resolve(room.persona)]}" and nothing else. Otherwise stay quiet (skip_turn).` };
   else if (room.picks) move = { next_move: "present_picks", what_to_do: fresh && fresh.move === "picks" ? fresh.todo : "The two picks are on everyone's screens. If you haven't presented them, do it now with one reason each and ask everyone to vote in the app. Otherwise answer questions about them, using only the pick details.", example_line: fresh && fresh.move === "picks" ? fresh.example : undefined };
   else if (room.wait && room.wait.state === "asked") move = { next_move: "ask_wait", what_to_do: `You have everything you need from the planner, and ${room.wait.list} haven't added theirs yet. If you haven't asked yet, ask word for word with the example line. Then listen: when the planner says to wait for everyone, or to show them now, call choose_wait with choice "wait" or "now". If nobody answers for about 8 seconds, the app waits for everyone by itself. Never say a budget or an area.`, example_line: room.wait.line };
   else if (room.wait && room.wait.state === "wait" && fresh && fresh.move === "wait_yes") move = { next_move: "wait_for_everyone", what_to_do: "The planner chose to wait. Say the example line word for word, then stop talking (skip_turn): the others get a quick form, and the call ends on its own.", example_line: room.wait.line };

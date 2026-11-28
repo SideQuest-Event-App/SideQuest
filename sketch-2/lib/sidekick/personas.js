@@ -86,6 +86,9 @@ function systemPrompt(id) {
 
 // The line book (reviewed by the team), used when there's no AI or it's slow, so the call never stalls.
 // {placeholders} are filled from the call. Each move has versions so Sidekick doesn't repeat itself.
+// The last thing Sidekick says, when the plan is locked: one short line, the same every time (the agents say it too)
+const CLOSING = { friend: "Locked in. Enjoy your night!", concierge: "All set. Enjoy your evening." };
+
 const LINES = {
   friend: {
     // The Plan tab's greeting (public/js/sidekick.js), shown or spoken before the steps; {name} is the first name
@@ -111,7 +114,7 @@ const LINES = {
     loosen: ["Ugh, nothing fits all of that. If we look at {loosen}, I've got {n}, want to see?", "Tough one: {loosen} opens up {n} options. Should I show you?"],
     picks: ["Okay, two contenders, and {kinds}: {story1}; or {story2}. Vote with your thumbs!", "Two good ones, and {kinds}: first, {story1}; second, {story2}. Vote away!"],
     answer: ["{heard}. Tell me {missing} and I'll pull two picks.", "Almost there{to}. Tell me {missing} and I'll pull two picks.", "Give me one more answer{to} and I've got you."],
-    locked: ["Locked in: {pick}, {night}. That's a good one!", "Done, {night} is sorted and nobody has to chase anyone."],
+    locked: [CLOSING.friend], // the closing line, fixed and short: the ended screen waits for it
     // "I've got everything", said as the confirmation card goes up, before the picks. {recap} is the plan in
     // public words only ("Saturday after 8, live music, around Union, under $30 for the group")
     confirm: ["Okay, I think I've got it! {recap}, shout if anything's off.", "Okay, I think I've got it: {recap}. Picks coming up!"],
@@ -157,7 +160,7 @@ const LINES = {
     loosen: ["Nothing fits everything just yet. With {loosen}, there are {n} good options; shall I show them?", "I couldn't find a perfect match. {loosen} would give us {n} choices, would that be alright?"],
     picks: ["Two that suit everyone, and {kinds}: {story1}; or {story2}. Take your time.", "Two good options, and {kinds}: {story1}; or {story2}. Which feels right?"],
     answer: ["{heard}. Once I know {missing}, I'll suggest two options.", "I don't have quite enough yet{to}. Once I know {missing}, I'll suggest two options.", "Nearly there{to}. One more answer and I'll share what fits."],
-    locked: ["Wonderful. {pick} on {night} is locked in.", "That's settled: {pick}, {night}."],
+    locked: [CLOSING.concierge],
     confirm: ["Thank you, I have everything I need: {recap}. Let me know if anything should change.", "Thank you, I have everything I need. {recap}; I'll find two options now."],
     wrap: ["Thank you, {names}, and enjoy {night}! Two short questions are on your screen before you go.", "It's been a pleasure, everyone; have a lovely {night}. If you have a moment, two quick questions are on your screen."],
     agent_hello: ["Good evening, {crew}: {names}, I'm Sidekick. To start, {question}", "Hello {names}, I'm Sidekick, and I'll keep track so you can just talk. To begin, {question}"],
@@ -258,4 +261,4 @@ function acceptable(text, move) {
   return !BANNED.some((re) => re.test(text));
 }
 
-module.exports = { PERSONAS, PERSONA_IDS, LINES, CHAT, resolve, systemPrompt, fallbackLine, chatLine, acceptable, kindsLine };
+module.exports = { PERSONAS, PERSONA_IDS, LINES, CHAT, CLOSING, resolve, systemPrompt, fallbackLine, chatLine, acceptable, kindsLine };

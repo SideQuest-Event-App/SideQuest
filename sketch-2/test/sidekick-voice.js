@@ -432,6 +432,11 @@ const INIT = () => {
         // "Wait for everyone, or show me now?": the agent asks it (ask_wait) and records the answer with choose_wait
         assert(/choose_wait/.test(p.prompt) && /ask_wait/.test(p.prompt), "the prompt explains the wait-or-now question");
         assert.deepStrictEqual(client.find((t) => t.name === "choose_wait").parameters.properties.choice.enum, ["wait", "now"]);
+        // The closing line is fixed and short, per persona, and nothing comes after it
+        const closing = { friend: "Locked in. Enjoy your night!", concierge: "All set. Enjoy your evening." }[a.persona];
+        assert(p.prompt.includes(`When the plan is locked, say exactly "${closing}" and nothing else`), `the ${a.persona} agent's closing line`);
+        assert.strictEqual(personas.CLOSING[a.persona], closing);
+        assert.deepStrictEqual(personas.LINES[a.persona].locked, [closing], "the built-in voice says the same");
       }
       const saved = JSON.parse(fs.readFileSync(path.join(ROOT, "reference", "elevenlabs-agents.json"), "utf8"));
       assert(saved.agents.every((a) => a.conversation_config.agent.prompt.tools.some((t) => t.name === "get_next_move")), "reference/elevenlabs-agents.json is up to date");

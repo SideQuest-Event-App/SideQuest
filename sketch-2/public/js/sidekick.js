@@ -304,6 +304,9 @@
     for (const c of String(name || "crew").toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     return `/assets/photos/${PHOTOS[h % PHOTOS.length]}.jpg`;
   };
+  // "Friday Crew's plan", but a crew already called "Demo's plan" stays "Demo's plan" (never "plan plan")
+  const planOf = (name) => { const n = String(name || "The crew").trim(); return /\bplan$/i.test(n) ? n : `${n}'s plan`; };
+  window.__skPlanOf = planOf;
   const photoHTML = (name, cls = "") => `<span class="duo ${cls}" style="background-image:url('${crewPhoto(name)}')" aria-hidden="true"></span>`;
 
   // ----- The orb transition -----
@@ -428,7 +431,7 @@
     return [me, ...keys.map((k, i) => d.people[k] && { ...d.people[k], colour: PF_COLOURS[i % PF_COLOURS.length] }).filter(Boolean)];
   }
   const squadName = () => ((flow.data.squads.find((s) => s.id === flow.squad) || {}).name || "");
-  const crewName = () => flow.crew || (flow.path === "squad" ? squadName() : flow.data && flow.data.me.name ? `${flow.data.me.name}'s plan` : "The crew");
+  const crewName = () => flow.crew || (flow.path === "squad" ? squadName() : flow.data && flow.data.me.name ? planOf(flow.data.me.name) : "The crew");
   const pfNightOf = (date) => flow.data.nights.find((n) => n.date === date);
   const shortNight = (date) => { const n = pfNightOf(date); return n ? `${n.dow} ${n.day}` : date; };
 
@@ -722,27 +725,84 @@
     t.textContent = `📍 ${v === "here" || !v ? "Starting near you" : `Starting from ${(PRIVATE_OPTS.origin.find(([k]) => k === v) || [, "Union"])[1]}`}`;
   }
 
-  // "Decide by" on the form path: the form closes then, and Sidekick picks with the answers it has
+  // "Decide by" on the form path: the form closes then, and Sidekick picks with the answers it has. A row with the
+  // current choice and a ›; tapping it opens a sheet of choices (1 hour before, the evening before, 2 days before, or
+  // a time). Nothing in the sheet looks chosen until the planner picks, but the row's default still applies.
+  const dlLabel = (at) => new Date(at).toLocaleString("en-CA", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(/\s?([ap])\.?m\.?/i, (m, x) => ` ${x.toUpperCase()}M`);
   function decideByOptions() {
-    const out = [];
-    const at9 = (d) => { const x = new Date(d); x.setHours(21, 0, 0, 0); return x; };
-    const now = new Date();
-    const first = flow.nights[0] ? new Date(flow.nights[0] + "T18:00:00") : new Date(now.getTime() + 3 * 86400000);
-    const add = (d, label) => { if (d > now && d < first && !out.some((o) => o.at === d.getTime())) out.push({ at: d.getTime(), label }); };
-    add(at9(now), "Tonight 9 PM");
-    add(at9(now.getTime() + 86400000), "Tomorrow 9 PM");
-    const eve = at9(first.getTime() - 86400000);
-    add(eve, `${eve.toLocaleDateString("en-CA", { weekday: "short" })} 9 PM`);
-    if (!out.length) out.push({ at: Math.max(now.getTime() + 3600000, first.getTime() - 3600000), label: "An hour before" });
+    const now = Date.now() + 15 * 60000;
+    // The first night's evening: 7 PM, which is when most picks start
+    const first = flow.nights[0] ? new Date(flow.nights[0] + "T19:00:00") : new Date(Date.now() + 3 * 86400000);
+    const at6 = (daysBefore) => { const x = new Date(first); x.setDate(x.getDate() - daysBefore); x.setHours(18, 0, 0, 0); return x.getTime(); };
+    const out = [
+      { key: "hour", at: first.getTime() - 3600000, label: "1 hour before" },
+      { key: "eve", at: at6(1), label: "The evening before" },
+      { key: "two", at: at6(2), label: "2 days before" },
+    ].filter((o) => o.at > now);
     return out;
+  }
+  function decideByDefault() {
+    const opts = decideByOptions();
+    return opts.find((o) => o.key === "eve") || opts[0] || { key: "soon", at: Date.now() + 3600000, label: "An hour from now" };
   }
   function decideByHTML() {
     const opts = decideByOptions();
-    if (!opts.some((o) => o.at === flow.deadline)) flow.deadline = opts[opts.length - 1].at;
-    return `<div class="stack pf-decide"><p style="font-weight:600" id="pfDecideL">Decide by</p>
-      <div class="pf-chips" role="radiogroup" aria-labelledby="pfDecideL">${opts.map((o) => `<button class="chip" role="radio" data-pfdeadline="${o.at}" aria-checked="${o.at === flow.deadline}" aria-pressed="${o.at === flow.deadline}">${esc(o.label)}</button>`).join("")}</div>
-      <p class="small">The form closes then and Sidekick picks with the answers it has.</p></div>`;
+    if (!flow.deadline || flow.deadline < Date.now()) { flow.deadline = decideByDefault().at; flow.deadlineKey = null; }
+    const o = opts.find((x) => x.at === flow.deadline);
+    const value = o ? `${o.label} · ${dlLabel(o.at)}` : dlLabel(flow.deadline);
+    return `<div class="stack pf-decide"><button class="pf-dlrow" id="pfDecideRow" aria-haspopup="dialog" aria-expanded="false"><span class="pf-dlk">Decide by</span><span class="pf-dlv" id="pfDecideV">${esc(value)}</span><span class="pf-dlc" aria-hidden="true">›</span></button>
+      <p class="small">Sidekick picks two once everyone has answered, or at this time.</p></div>`;
   }
+  function decideSheet() {
+    const opts = decideByOptions();
+    const chosen = flow.deadlineKey; // nothing looks selected until the planner picks
+    const s = document.createElement("div");
+    s.id = "dlSheet";
+    s.className = "sheet-wrap";
+    const first = flow.nights[0] ? new Date(flow.nights[0] + "T19:00:00") : new Date(Date.now() + 3 * 86400000);
+    const local = (t) => { const d = new Date(t - new Date(t).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+    s.innerHTML = `<div class="sheet-scrim" data-dldone></div><div class="sheet-panel end-sheet dl-sheet" role="dialog" aria-modal="true" aria-labelledby="dlT" tabindex="-1">
+      <span class="grab" aria-hidden="true"></span><h2 id="dlT">Decide by</h2>
+      <div class="dl-opts" role="radiogroup" aria-labelledby="dlT">${opts.map((o) => `<button class="dl-opt" role="radio" data-pfdeadline="${o.at}" data-dlkey="${o.key}" aria-checked="${chosen === o.key}"><span>${esc(o.label)}${o.key === "eve" ? ` <span class="small">(${esc(dlLabel(o.at))})</span>` : ""}</span><span class="pf-radio" aria-hidden="true"></span></button>`).join("")}
+        <button class="dl-opt" role="radio" id="dlPick" data-dlkey="pick" aria-checked="${chosen === "pick"}"><span>Pick a time…</span><span class="pf-radio" aria-hidden="true"></span></button>
+        <label class="f dl-time" ${chosen === "pick" ? "" : "hidden"}><span class="sr">Decide by this time</span><input class="in" type="datetime-local" id="dlTime" min="${local(Date.now() + 15 * 60000)}" max="${local(first.getTime())}" value="${local(flow.deadline)}"></label></div>
+      <button class="btn pri" id="dlDone" data-dldone>Done</button></div>`;
+    document.body.appendChild(s);
+    const row = document.getElementById("pfDecideRow");
+    if (row) row.setAttribute("aria-expanded", "true");
+    s.querySelector(".dl-sheet").focus();
+  }
+  function closeDecideSheet() {
+    const s = document.getElementById("dlSheet");
+    if (s) s.remove();
+    const row = document.getElementById("pfDecideRow");
+    if (!row) return;
+    row.setAttribute("aria-expanded", "false");
+    const o = decideByOptions().find((x) => x.at === flow.deadline);
+    document.getElementById("pfDecideV").textContent = o ? `${o.label} · ${dlLabel(o.at)}` : dlLabel(flow.deadline);
+    row.focus();
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.closest("#pfDecideRow")) return void decideSheet();
+    const o = t.closest("#dlSheet [data-dlkey]");
+    if (o) {
+      flow.deadlineKey = o.dataset.dlkey;
+      if (o.dataset.pfdeadline) flow.deadline = Number(o.dataset.pfdeadline);
+      document.querySelectorAll("#dlSheet [data-dlkey]").forEach((b) => b.setAttribute("aria-checked", String(b === o)));
+      const tl = document.querySelector("#dlSheet .dl-time");
+      tl.hidden = o.dataset.dlkey !== "pick";
+      if (!tl.hidden) document.getElementById("dlTime").focus();
+      return;
+    }
+    if (t.closest("[data-dldone]")) return void closeDecideSheet();
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id !== "dlTime" || !e.target.value) return;
+    const at = new Date(e.target.value).getTime();
+    if (at > Date.now()) flow.deadline = at;
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.getElementById("dlSheet")) closeDecideSheet(); });
   async function pfLaunch(btn) {
     const nameIn = document.getElementById("pfName");
     if (nameIn && !nameIn.value.trim()) { nameIn.focus(); return toast("Add your name so your crew knows who's planning."); }
@@ -924,17 +984,11 @@
       return;
     }
     if (t.closest('.chips[data-name="origin"] .chip')) return void locLine(); // after the chip's own toggle
-    const dl = t.closest("[data-pfdeadline]");
-    if (dl) {
-      flow.deadline = Number(dl.dataset.pfdeadline);
-      app.querySelectorAll("[data-pfdeadline]").forEach((b) => { const on = b === dl; b.setAttribute("aria-checked", on); b.setAttribute("aria-pressed", on); });
-      return;
-    }
     if (t.closest("#pfStart")) return void pfLaunch(t.closest("#pfStart"));
     if (t.closest("#pfPickNow")) { const b = t.closest("#pfPickNow"); pending(b, "Finding picks"); return void send("ask", {}); }
     if (t.closest("#pfNudge")) {
       const waiting = (view.expected || []).filter((x) => !x.answered).map((x) => x.name);
-      const msg = `${waiting.length === 1 ? `${waiting[0]}, quick` : "Quick"} one: tap your answers for ${view.crew}'s plan, it takes a minute: ${inviteLink()}`;
+      const msg = `${waiting.length === 1 ? `${waiting[0]}, quick` : "Quick"} one: tap your answers for ${planOf(view.crew)}, it takes a minute: ${inviteLink()}`;
       if (navigator.share) return void navigator.share({ text: msg }).catch(() => {});
       return void copyText(msg, "Nudge copied. Paste it in the group chat.");
     }
@@ -1265,6 +1319,18 @@
       return;
     }
     if (phase === "formsent") pfOn(false);
+    // A screen change during a call (the picks, the end, the study moving on) waits for Sidekick's current line, and
+    // for the closing line, to finish: at most 8 s. The old screen stays meanwhile.
+    if (next !== phase && ["picks", "locked", "ended"].includes(next) && ["call", "picks"].includes(phase) && holdScreen(next)) {
+      if (!gate.since) gate.since = Date.now();
+      if (Date.now() - gate.since < GATE_MS) {
+        clearTimeout(gate.timer);
+        gate.timer = setTimeout(() => view && render(), 150);
+        window.__skGated = (window.__skGated || 0) + 1;
+        return;
+      }
+    }
+    gate.since = 0;
     if (view.mode !== lastMode) {
       // Said or tapped: a short note confirms Sidekick's new role
       if (lastMode && ["lead", "sidelines"].includes(lastMode) && ["lead", "sidelines"].includes(view.mode) && !(view.wait && view.wait.state === "wait")) toast(view.mode === "lead" ? "Sidekick leads now." : "Sidekick is sitting back. Say \"Sidekick, take over\" to bring it back.");
@@ -1274,7 +1340,7 @@
     if (next !== phase) {
       phase = next;
       landed = phase === "picks" && Boolean(lastThinking); // the steps give way to the cards
-      app.innerHTML = `<div id="top"></div>${STUDY ? "" : '<div id="stage"></div>'}<div id="say"></div><div id="body" class="stack"></div><div id="ticks" class="stack"></div><p class="sr" id="thinkLive" aria-live="polite"></p><div class="dock" id="dock"></div>`;
+      app.innerHTML = `<div id="top"></div>${STUDY ? "" : '<div id="stage"></div>'}<div id="live" class="live-row"></div><div id="say"></div><div id="body" class="stack"></div><div id="ticks" class="stack"></div><p class="sr" id="thinkLive" aria-live="polite"></p><div class="dock" id="dock"></div>`;
       // A live call is full screen with the crew's photo behind it, and no app tab bar until it ends; the ended screen's
       // buttons say where they go. The voice study keeps its own layout.
       const live = phase === "call" || phase === "picks";
@@ -1290,9 +1356,11 @@
       watchDock();
       renderDock();
     }
+    onView(); // captions and joins first: they decide who has the ring
     renderTop();
     renderStage();
     renderSay();
+    renderLive();
     const ob = document.querySelector("#orbBtn .orb");
     if (ob) ob.className = `orb ${orbState()}`;
     if (orbOpen) renderOrb();
@@ -1330,7 +1398,7 @@
       const st = mine ? (Audio.on ? "connected" : null) : Audio.on && p.audio ? Audio.stateOf(p.id) || "new" : null;
       const dot = st === "connected" ? `<span class="adot ${p.muted ? "muted" : ""}" aria-hidden="true"></span>` : st ? '<span class="adot wait" aria-hidden="true"></span>' : "";
       const label = `${p.name}${p.mode !== "voice" ? ` (${p.mode})` : ""}${!p.online && p.mode !== "form" ? ", reconnecting" : ""}${st === "connected" ? ", in app audio" : st ? ", connecting audio" : ""}${p.muted ? ", muted" : ""}`;
-      return `<span class="av ${colour(p.id)} ${p.talking ? "talk" : ""} ${p.mode === "form" || !p.online ? "away" : ""}" title="${esc(label)}" role="img" aria-label="${esc(label)}">${esc(p.initial)}${dot}</span>`;
+      return `<span class="av ${colour(p.id)} ${p.talking ? "talk" : ""} ${p.mode === "form" || !p.online ? "away" : ""}${avExtra(p.id)}" title="${esc(label)}" role="img" aria-label="${esc(label)}">${esc(p.initial)}${dot}${barsHTML(p.id)}</span>`;
     }).join("");
     const modeTag = view.me.mode === "voice" ? '<span class="tag hot">Live</span>' : `<span class="tag soc">${view.me.mode === "text" ? "Text · mic off" : "Answered by form"}</span>`;
     // Status, not buttons: in-app audio and Sidekick's natural voice (both switched in the orb sheet)
@@ -1395,7 +1463,7 @@
       const mine = p.id === view.me.id;
       const st = mine ? (Audio.on ? "connected" : null) : Audio.on && p.audio ? Audio.stateOf(p.id) || "new" : null;
       const dot = st === "connected" ? `<span class="adot ${p.muted ? "muted" : ""}"></span>` : st ? '<span class="adot wait"></span>' : "";
-      return `<span class="av orbit ${colour(p.id)}${p.talking ? " talk" : ""}${p.mode === "form" || !p.online ? " away" : ""}" style="${at(i)}" title="${esc(p.name)}">${esc(p.initial)}${dot}</span>`;
+      return `<span class="av orbit ${colour(p.id)}${p.mode === "form" || !p.online ? " away" : ""}${avExtra(p.id)}" style="${at(i)}" title="${esc(p.name)}">${esc(p.initial)}${dot}${barsHTML(p.id)}</span>`;
     }).join("");
     const shown = small ? [] : waiting.slice(0, waiting.length > 3 ? 2 : 3);
     const inv = shown.map((n, j) => `<span class="orbit inv" style="${at(view.people.length + j)}">${esc(String(n || "?").charAt(0).toUpperCase())}</span>`).join("")
@@ -1410,7 +1478,7 @@
   }
 
   function boardHead(extra = "") {
-    return `<div class="bh"><span class="row"><span class="orb ${orbState()}"></span><h2 style="font-size:15px">${esc(view.crew)}'s plan</h2></span>${extra || progressHTML()}</div>`;
+    return `<div class="bh"><span class="row"><span class="orb ${orbState()}"></span><h2 style="font-size:15px">${esc(planOf(view.crew))}</h2></span>${extra || progressHTML()}</div>`;
   }
   // Progress the way the conversation goes ("Night ✓ · Vibe · Picks"), not a slot checklist
   function progressHTML() {
@@ -1423,7 +1491,7 @@
   }
   const listening = () => phase === "call" && view.mode === "lead" && view.status === "live";
   const thinking = () => phase === "call" && view.thinking && view.thinking.steps && view.thinking.steps.length ? view.thinking : null;
-  const orbState = () => (thinking() ? "think" : listening() ? "live" : "");
+  const orbState = () => (thinking() ? "think" : skSpeaking() ? "live speak" : listening() ? "live" : ""); // "speak": Sidekick is talking
 
   // "Finding your two picks": the board becomes a checklist that ticks off as the engine works.
   // A step that just changed gets a short opacity and position change (none with reduced motion).
@@ -1483,8 +1551,12 @@
         <button type="button" id="insta" class="wide">Instagram: copy link, then paste in your DM</button>
       </div>`;
   }
+  // Practice friends: a confirmation once they've joined, their avatars pop into the people row, and the button stays
+  let practiceAdded = false;
   function invitePanel() {
-    const practice = STUDY ? `<button class="btn sm out" id="practice" style="width:100%">Add 2 practice friends</button><p class="small">Testing alone? Practice friends join, vote and tap answers like real friends. They're marked as practice and never counted as testers.</p>` : "";
+    const practice = !STUDY ? "" : practiceAdded
+      ? `<button class="btn sm out ok-done" id="practice" style="width:100%" disabled aria-disabled="true">✓ Practice friends added</button>`
+      : `<button class="btn sm out" id="practice" style="width:100%">Add 2 practice friends</button><p class="small">Testing alone? Practice friends join, vote and tap answers like real friends. They're marked as practice and never counted as testers.</p>`;
     const names = view && (view.expected || []).filter((x) => !x.joined && !x.link).map((x) => x.name);
     const to = names && names.length ? `Send it to ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]}. ` : "";
     return `<div class="priv invite"><p style="font-weight:600">Invite your crew</p><p class="small">${esc(to)}Anyone with the link can join from a browser. No app or account needed.</p>${shareHTML()}${practice}</div>`;
@@ -1771,7 +1843,7 @@
         ? `<div class="priv"><span class="lock">${ICON.lock}Only Sidekick sees this</span><p class="muted">Thanks. Waiting on the others.</p></div>`
         : `<div class="priv"><span class="lock">${ICON.lock}Just for you · nobody else sees this</span><h2>${esc(card.prompt)}</h2>${card.options.map((o) => `<button class="ans" data-answer="${esc(o.value)}" data-private="1"><span class="grow">${esc(o.label)}</span></button>`).join("")}<p class="small">The group only sees one limit, never whose it is.</p></div>`;
     }
-    const invite = STUDY && view.me.planner && view.people.length < 2 ? invitePanel() : ""; // elsewhere it's in the People sheet
+    const invite = STUDY && view.me.planner && (view.people.length < 2 || practiceAdded) ? invitePanel() : ""; // elsewhere it's in the People sheet
     const formNote = form ? `<p class="small">Fill it in together. Sidekick suggests two picks once everyone's in.</p>` : "";
     // The card fades in once, when it first shows (not on every update)
     const cardKey = card && `${card.slot}:${card.at}`;
@@ -1919,6 +1991,7 @@
   // the name, who it's for in their words, price and the trip) and one "Vote for this" button. An event is a ticket;
   // a place has a rounded corner. Never a score or the matcher's words.
   function renderPicksCall() {
+    const step = pickStep();
     const cards = view.picks.map((p) => {
       const voters = view.votes[p.id] || [];
       const mine = view.myVote === p.id;
@@ -1931,7 +2004,7 @@
         <h2 class="pk-t">${esc(p.title)}</h2>
         ${p.forLine ? `<span class="pk-for">${esc(p.forLine)}</span>` : ""}
         ${meta ? `<span class="pk-meta">${esc(meta)}</span>` : ""}
-        <button class="pick vote-btn" data-vote="${p.id}" aria-pressed="${mine}">Vote for this${voters.length ? ` · ${voters.length}` : ""}<span class="sr">: ${esc(p.title)}</span></button>
+        ${step === 1 ? '<span class="pk-now">🔊 Reading now</span>' : `<button class="pick vote-btn" data-vote="${p.id}" aria-pressed="${mine}">Vote for this${voters.length ? ` · ${voters.length}` : ""}<span class="sr">: ${esc(p.title)}</span></button>`}
         ${link || p.attribution ? `<span class="pk-foot">${link}${p.attribution ? `<span class="small">Place info from ${esc(p.attribution)}</span>` : ""}</span>` : ""}</article>`;
     }).join("");
     const lock = view.me.planner
@@ -1942,7 +2015,7 @@
     lastThinking = null;
     announceThinking(null);
     stageIn({ firstElementChild: null }, "picks");
-    const html = `<div class="picks${land}">${cards}</div>${wildHTML(view.wildcard)}<p class="small center">Venues can't pay to appear here.</p>${lock}`;
+    const html = `${stepHTML(step)}<div class="picks${land}${step === 1 ? " step1" : ""}">${cards}</div>${step === 1 ? "" : `${wildHTML(view.wildcard)}<p class="small center">Venues can't pay to appear here.</p>${lock}`}`;
     const body = document.getElementById("body");
     const key = html.replace(land, "");
     if (body.__picksHTML === key && body.querySelector(".picks")) return;
@@ -1950,10 +2023,12 @@
     const f = document.activeElement && body.contains(document.activeElement) && document.activeElement.dataset.vote;
     body.innerHTML = html;
     if (f) { const again = body.querySelector(`[data-vote="${f}"]`); if (again) again.focus(); }
+    paintPicks();
     renderTicks();
   }
   function renderPicks() {
     if (!STUDY) return renderPicksCall();
+    const step = pickStep();
     const crewSize = view.people.length;
     const summary = view.rows.filter((r) => r.value).map((r) => r.value).join(" · ");
     const picks = view.picks.map((p) => {
@@ -1966,7 +2041,7 @@
         ? [p.price, p.where]
         : [[p.price, p.where].filter(Boolean).join(" · "), p.rating ? `Rated ${p.rating} on Google${p.ratingCount ? ` · ${p.ratingCount} reviews` : ""}` : null];
       const link = p.url ? `<a class="pk-link" href="${esc(p.url)}" target="_blank" rel="noopener">${ev ? "See tickets" : "Directions"}<span class="sr"> for ${esc(p.title)} (opens in a new tab)</span></a>` : "";
-      return `<div class="pick-card ${ev ? "ev" : "pl"}"><button class="pick" data-vote="${p.id}" aria-pressed="${view.myVote === p.id}">
+      return `<div class="pick-card ${ev ? "ev" : "pl"}">${step === 1 ? '<div class="pick"><span class="pk-now">🔊 Reading now</span>' : `<button class="pick" data-vote="${p.id}" aria-pressed="${view.myVote === p.id}">`}
         <span class="row sb"><span class="row" style="gap:6px;flex-wrap:wrap">${tag}${p.candidate ? '<span class="tag soc">You saved this</span>' : ""}${p.closest ? '<span class="tag hot">Closest we found</span>' : ""}</span>${avStack(voters)}</span>
         <h2>${esc(p.title)}</h2>
         ${p.why ? `<span class="pk-why">${esc(p.why.replace(/^Closest we found · /, ""))}</span>` : ""}
@@ -1977,7 +2052,7 @@
         ${fits ? `<span class="fits">${fits}</span>` : ""}
         ${p.stretch && p.stretch.length ? `<span class="small">Stretches: ${esc(p.stretch.join(", "))}</span>` : ""}
         <span class="meter"><i style="width:${Math.round((voters.length / crewSize) * 100)}%"></i></span>
-      </button>${link || p.attribution ? `<div class="pk-foot">${link}${p.attribution ? `<span class="small">Place info from ${esc(p.attribution)}</span>` : ""}</div>` : ""}</div>`;
+      ${step === 1 ? "</div>" : "</button>"}${link || p.attribution ? `<div class="pk-foot">${link}${p.attribution ? `<span class="small">Place info from ${esc(p.attribution)}</span>` : ""}</div>` : ""}</div>`;
     }).join("");
     const mixed = new Set(view.picks.map((p) => (p.kind === "place" ? "place" : "event"))).size > 1;
     const lock = view.me.planner
@@ -1989,10 +2064,11 @@
     announceThinking(null);
     stageIn({ firstElementChild: null }, "picks");
     document.getElementById("body").innerHTML = `<div class="board${land}">${boardHead('<span class="tag ok">All set</span>')}<p class="small" style="padding:0 14px 12px;color:var(--t2)">${esc(summary)}</p></div>
-      <div class="q${land}" style="border-radius:22px;border:1px solid var(--pri-e)"><span class="small">${view.picks.some((p) => p.closest) ? "Nothing matched exactly, so the closest we found is marked. Tap one to vote." : mixed ? "A show to go to, or a spot to drop in. Tap one to vote." : "Two picks fit everyone · tap one to vote"}</span>${picks}</div>
-      ${wildHTML(view.wildcard)}
+      ${stepHTML(step)}<div class="q${land}${step === 1 ? " step1" : ""}" style="border-radius:22px;border:1px solid var(--pri-e)"><span class="small">${step === 1 ? "Listen first: Sidekick reads both. Voting opens after." : view.picks.some((p) => p.closest) ? "Nothing matched exactly, so the closest we found is marked. Tap one to vote." : mixed ? "A show to go to, or a spot to drop in. Tap one to vote." : "Two picks fit everyone · tap one to vote"}</span>${picks}</div>
+      ${step === 1 ? "" : `${wildHTML(view.wildcard)}
       <p class="small">Picked for your crew's budget, distance and vibe. Venues can't pay to appear here.</p>
-      ${lock}`;
+      ${lock}`}`;
+    paintPicks();
     renderTicks();
   }
 
@@ -2102,7 +2178,7 @@
   function planText() {
     const L = view.locked;
     if (!L) return "";
-    return `${view.crew}'s plan: ${L.title}, ${nightOf(L) || L.when}${L.kind === "place" ? "" : ` · ${L.when.split("·").pop().trim()}`}${L.where ? ` · ${L.where}` : ""}.${L.url ? ` ${L.url}` : ""} Planned on SideQuest.`;
+    return `${planOf(view.crew)}: ${L.title}, ${nightOf(L) || L.when}${L.kind === "place" ? "" : ` · ${L.when.split("·").pop().trim()}`}${L.where ? ` · ${L.where}` : ""}.${L.url ? ` ${L.url}` : ""} Planned on SideQuest.`;
   }
   function recapHTML(L) {
     const who = view.people.map((p) => p.name).join(", ");
@@ -2131,7 +2207,7 @@
     let start, end;
     if (L.startsAt) { const d = new Date(L.startsAt); start = `DTSTART:${utc(d)}`; end = `DTEND:${utc(new Date(d.getTime() + 3 * 3600000))}`; }
     else { const day = String(L.date || "").replace(/-/g, ""); start = `DTSTART;TZID=America/Toronto:${day}T190000`; end = `DTEND;TZID=America/Toronto:${day}T220000`; }
-    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SideQuest//Sidekick//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT", `UID:${roomId}-${L.id}@sidequest`, `DTSTAMP:${utc(new Date())}`, start, end, `SUMMARY:${escI(L.title)}`, `LOCATION:${escI(L.where)}`, `DESCRIPTION:${escI(`${view.crew}'s plan, made with Sidekick. ${L.price || ""}${L.url ? ` ${L.url}` : ""}`)}`, ...(L.url ? [`URL:${L.url}`] : []), "END:VEVENT", "END:VCALENDAR"].join("\r\n") + "\r\n";
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SideQuest//Sidekick//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT", `UID:${roomId}-${L.id}@sidequest`, `DTSTAMP:${utc(new Date())}`, start, end, `SUMMARY:${escI(L.title)}`, `LOCATION:${escI(L.where)}`, `DESCRIPTION:${escI(`${planOf(view.crew)}, made with Sidekick. ${L.price || ""}${L.url ? ` ${L.url}` : ""}`)}`, ...(L.url ? [`URL:${L.url}`] : []), "END:VEVENT", "END:VCALENDAR"].join("\r\n") + "\r\n";
   }
   function downloadICS() {
     if (!view || !view.locked) return;
@@ -2155,7 +2231,7 @@
   const picksLine = () => (view.picks.some((p) => p.closest) ? "Nothing matched exactly, so here's the closest. Tap the one you want." : view.picks.length > 1 ? "Two good ones. Tap the one you want." : "Here's the one. Tap it to vote.");
   function renderCaption(el, last, sitting) {
     if (!last || phase === "locked" || phase === "ended") { if (el.innerHTML) { el.innerHTML = ""; el.dataset.key = ""; } return; }
-    const short = phase === "picks" ? picksLine() : null;
+    const short = phase === "picks" && Picks.step === 2 ? picksLine() : null; // while the picks are read, the line itself
     const key = `${last.at}|${last.text}|${sitting}|${short || ""}`;
     if (el.dataset.key === key) return;
     el.dataset.key = key;
@@ -2168,6 +2244,7 @@
   function renderSay() {
     const el = document.getElementById("say");
     if (!el) return;
+    if (reaskUp()) return renderReask(el);
     const last = view.sidekick.slice(-1)[0];
     const sitting = view.mode === "sidelines" && phase === "call" && !(view.wait && view.wait.state === "wait"); // "Waiting on…" is Sidekick talking
     if (!STUDY) return renderCaption(el, last, sitting);
@@ -2196,7 +2273,7 @@
     const micLive = agent ? !agentMuted : micOn;
     dock.innerHTML = `${capsNote}${hint ? `<p class="vhint" id="vhint" role="status"><span class="orb sm" aria-hidden="true"></span><span>${esc(hint)}</span></p>` : ""}
       <form class="compose" id="compose" ${showCompose ? "" : "hidden"}><label class="sr" for="line">Message the call</label><input class="in" id="line" autocomplete="off" placeholder="${voice ? "Type instead…" : "Type to the call…"}" maxlength="300"><button class="send" aria-label="Send">${ICON.send}</button></form>
-      <div class="ctrls">
+      ${voice ? listenHTML() : ""}<div class="ctrls">
         ${voice ? `<button class="ctrl" id="mic" aria-pressed="${micLive}" aria-label="${micLive ? "Mute" : "Unmute"}">${micLive ? ICON.mic : ICON.micOff}</button>` : '<span class="ctrl-sp" aria-hidden="true"></span>'}
         ${STUDY ? "" : `<button class="ctrl" id="chatBtn" aria-haspopup="dialog" aria-expanded="${chatOpen}" aria-controls="chatSheet" aria-label="Chat${unread() ? ", new messages" : ""}">${ICON.chat}${unread() && !chatOpen ? '<span class="udot" aria-hidden="true"></span>' : ""}</button>`}
         <button class="ctrl orb-ctrl" id="orbBtn" aria-haspopup="dialog" aria-expanded="${orbOpen}" aria-controls="orbSheet" aria-label="Sidekick options"><span class="orb ${orbState()}"></span></button>
@@ -2366,11 +2443,11 @@
     const un = t.closest("[data-unhear]");
     if (un) { un.disabled = true; send("unhear", { id: un.dataset.unhear }); toast("Taken back. Say it again or tap the card."); return; }
     const qr = t.closest("[data-quick]");
-    if (qr) { qr.disabled = true; send("line", { text: qr.textContent.trim(), kind: "typed", quick: { slot: qr.dataset.quick, value: qr.dataset.value } }); return; }
+    if (qr) { qr.disabled = true; reask = null; send("line", { text: qr.textContent.trim(), kind: "typed", quick: { slot: qr.dataset.quick, value: qr.dataset.value } }); return; }
     if (t.closest("#addCal")) return void downloadICS();
     if (t.closest("#sharePlanBtn")) { const box = document.getElementById("planShare"); if (box) { box.hidden = !box.hidden; t.closest("#sharePlanBtn").setAttribute("aria-expanded", String(!box.hidden)); } return; }
     if (t.closest("#copyPlan") || t.closest("[data-copyplan]")) return void copyText(planText(), "Plan copied. Paste it in the group chat.");
-    if (t.closest("#nativeSharePlan")) return void navigator.share({ title: `${view.crew}'s plan`, text: planText() }).catch(() => {});
+    if (t.closest("#nativeSharePlan")) return void navigator.share({ title: `${planOf(view.crew)}`, text: planText() }).catch(() => {});
     if (t.closest("#vibeOtherAdd")) return void sendOther();
     const ans = t.closest("[data-answer]");
     if (ans && view && view.card) {
@@ -2398,7 +2475,18 @@
     }
     if (t.closest("#share")) return void navigator.share({ title: `${(view && view.crew) || (flow.data ? crewName() : "The crew")}: help plan our next night`, text: "Help plan our next night! Sidekick's on the call:", url: inviteLink() }).catch(() => {});
     if (t.closest("#ask")) { if (orbOpen) closeOrb(); return void send("ask", {}); }
-    if (t.closest("#practice")) { t.closest("#practice").disabled = true; return void studyApi("practice", { room: roomId, p: me.person }).catch((err) => { toast(err.message); renderCall(); }); }
+    if (t.closest("#practice")) {
+      const b = t.closest("#practice");
+      if (practiceAdded) return;
+      b.disabled = true;
+      b.textContent = "Adding practice friends…";
+      return void studyApi("practice", { room: roomId, p: me.person }).then(() => {
+        practiceAdded = true;
+        const names = view.people.filter((p) => /\(practice\)/.test(p.name)).map((p) => p.name.replace(/\s*\(practice\)/, ""));
+        toast(`✓ ${names.length >= 2 ? `${names[0]} and ${names[1]}` : "Robin and Jules"} joined the call`);
+        if (phase === "call") { delete document.getElementById("body").__cardHTML; renderCall(); }
+      }).catch((err) => { toast(err.message); b.disabled = false; b.textContent = "Add 2 practice friends"; });
+    }
     const sm = t.closest("[data-setmode]");
     if (sm) {
       if (view.mode === "voting" || sm.dataset.setmode === view.mode) return;
@@ -2504,6 +2592,7 @@
     input.value = "";
     if (localCommand(text)) return;
     send("line", { text, kind: "typed" });
+    awaitReply(text);
   });
 
   // ---------- ElevenLabs voice agent (planner's phone only) ----------
@@ -2520,6 +2609,7 @@
   let agentStart = 0;
   let agentCapped = false; // the minute cap was hit: no natural voice for the rest of this call
   let agentDropped = false; // shown once: "switched to the built-in voice"
+  let agentSpeaking = false; // the natural voice is talking right now (its orb moves; screen changes wait for it)
   // Every call starts the natural voice when it's available. Older builds remembered a "Natural voice" switch
   // here; once it was off, no later call reached ElevenLabs. That key is ignored and cleared.
   try { localStorage.removeItem("sk:agentVoice"); localStorage.removeItem("sk:aloud"); } catch {}
@@ -2574,6 +2664,7 @@
           else if (role === "user") send("line", { text, kind: "spoken" });
         },
         // A failing tool is reported to the agent by the SDK; only a real session error switches voices
+        onModeChange: (m) => { const on = (m && m.mode) === "speaking"; if (on !== agentSpeaking) { agentSpeaking = on; renderSpeaking(); renderListen(); if (!on && view) render(); } },
         onError: (message, context) => { if (!(context && context.clientToolName)) agentFallback(message); },
         onDisconnect: () => { if (agent && agent === session) agentFallback("disconnected"); },
       };
@@ -2626,6 +2717,7 @@
   async function stopAgent() {
     const a = agent;
     agent = null;
+    agentSpeaking = false;
     const seconds = agentStart ? Math.round((Date.now() - agentStart) / 1000) : 0;
     agentStart = 0;
     send("voice-agent/end", { seconds });
@@ -2677,6 +2769,9 @@
   // iPhone Safari stops recognition every few seconds (and after each pause), so while the mic is on
   // we keep starting a fresh recogniser. Anything heard but not yet final when it stops is sent too.
   let rec = null;
+  let recLive = false; // a recogniser is running and hearing (the "Listening" dot)
+  let interimTimer = null;
+  const INTERIM_MS = Number(window.SK_INTERIM_MS || 1200); // no new words this long: send what was heard so far
   let micOn = false;
   let typing = false;
   let interim = "";
@@ -2703,23 +2798,29 @@
     if (rec) { rec.onend = rec.onresult = rec.onerror = null; try { rec.abort(); } catch {} }
     const r = new SR(); // a fresh one each time: Safari doesn't reliably restart an old one
     rec = r;
+    sentEarly.length = 0; // finals only come from the recogniser that heard the words: a new one starts clean
     r.lang = "en-CA";
     r.continuous = true;
     r.interimResults = true;
-    r.onstart = () => { recFails = 0; };
+    r.onstart = () => { recFails = 0; recLive = true; window.__skRecLog && window.__skRecLog.push(["live", Date.now()]); renderListen(); };
     r.onresult = (e) => {
       let partial = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const x = e.results[i];
-        if (x.isFinal) { if (!localCommand(x[0].transcript)) send("line", { text: x[0].transcript, kind: "spoken" }); }
+        if (x.isFinal) sayFinal(x[0].transcript);
         else partial += x[0].transcript;
       }
       interim = partial;
+      // Words arrived: show them at once ("Heard: …"), and send them after a short pause even if the phone's final
+      // result is slow (iPhones can hold it for a minute)
+      if (partial.trim()) { heardMe(partial); clearTimeout(interimTimer); interimTimer = setTimeout(flushInterim, INTERIM_MS); }
       if (phase === "call") renderTicks();
     };
     r.onend = () => {
       if (rec !== r) return;
-      if (interim.trim()) { send("line", { text: interim.trim(), kind: "spoken" }); interim = ""; }
+      recLive = false;
+      renderListen();
+      flushInterim();
       restartRec(recFails > 3 ? 2000 : 250);
     };
     r.onerror = (e) => {
@@ -2741,6 +2842,8 @@
   function stopRec() {
     clearTimeout(recTimer);
     if (rec) { const r = rec; rec = null; r.onend = r.onresult = r.onerror = null; try { r.stop(); } catch {} }
+    if (recLive) { recLive = false; window.__skRecLog && window.__skRecLog.push(["off", Date.now()]); }
+    renderListen();
   }
   function stopMic() {
     micOn = false;
@@ -2758,6 +2861,303 @@
     toast("On this phone, captions pause while in-app audio is on. Type to Sidekick instead.");
     renderDock();
   }
+
+  // ---------- Heard, listening, who's speaking, and "Sorry, I missed that" ----------
+  // Words from this phone's recogniser go out after a 1.2 s pause even when the phone holds back its final result
+  // (an early send); the final then only adds what's new. "Heard: …" shows the words as they arrive.
+  const sentEarly = []; // [{ n: normalised words, at }] sent before the recogniser's final result
+  const norm = (t) => String(t || "").toLowerCase().replace(/[^\w' ]+/g, " ").replace(/\s+/g, " ").trim();
+  function unsent(text, { final = false } = {}) {
+    const t = norm(text);
+    if (!t) return { rest: "", hit: null };
+    const now = Date.now();
+    while (sentEarly.length && now - sentEarly[0].at > 90000) sentEarly.shift();
+    let best = null;
+    for (const s of sentEarly) {
+      if (t === s.n || s.n.startsWith(`${t} `) || s.n.startsWith(t)) return { rest: "", hit: s };
+      if (t.startsWith(`${s.n} `) && (!best || s.n.length > best.n.length)) best = s;
+    }
+    if (best) return { rest: String(text).trim().split(/\s+/).slice(best.n.split(" ").length).join(" "), hit: best };
+    // A different reading of the same words (the final often fixes a word or two)
+    const w = t.split(" ");
+    for (const s of sentEarly) { const a = new Set(s.n.split(" ")); if (w.filter((x) => a.has(x)).length / w.length >= 0.6) return { rest: "", hit: s }; }
+    return { rest: String(text).trim(), hit: null, final };
+  }
+  function sendSpoken(text) {
+    if (localCommand(text)) return;
+    send("line", { text, kind: "spoken" });
+    (window.__skSent = window.__skSent || []).push({ text, at: Date.now() });
+    awaitReply(text);
+  }
+  function sayFinal(text) {
+    clearTimeout(interimTimer);
+    const { rest, hit } = unsent(text, { final: true });
+    if (hit) sentEarly.splice(sentEarly.indexOf(hit), 1); // that utterance is over
+    interim = "";
+    if (rest) sendSpoken(rest);
+    if (text.trim()) heardMe(text);
+  }
+  function flushInterim() {
+    clearTimeout(interimTimer);
+    const t = interim.trim();
+    interim = "";
+    if (!t) return;
+    const { rest, hit } = unsent(t);
+    if (hit) { hit.n = norm(t).length > hit.n.length ? norm(t) : hit.n; hit.at = Date.now(); }
+    else sentEarly.push({ n: norm(t), at: Date.now() });
+    if (rest) sendSpoken(rest);
+    if (phase === "call") renderTicks();
+  }
+  let heardState = null; // { text, at }: the "Heard: …" chip
+  let meWordsAt = 0;
+  const HEARD_CHIP_MS = 4000;
+  function heardMe(text) {
+    heardState = { text: String(text).trim(), at: Date.now() };
+    meWordsAt = Date.now();
+    renderLive();
+  }
+
+  // "Listening": a green dot by the controls while this phone's mic is live
+  function listenOn() {
+    if (!view || !view.me || view.me.mode !== "voice" || !["call", "picks"].includes(phase)) return false;
+    if (agent) return !agentMuted && !agentSpeaking;
+    if (micOn && !paused && !capsOff && SR) return recLive;
+    return Audio.on && !Audio.muted && !Audio.ducked;
+  }
+  const listenHTML = () => `<p class="listen-dot" id="listenDot" aria-live="polite" ${listenOn() ? "" : 'data-off="1"'}><i aria-hidden="true"></i><span>${listenOn() ? "Listening" : ""}</span></p>`;
+  function renderListen() {
+    const el = document.getElementById("listenDot");
+    if (!el) return;
+    const on = listenOn();
+    if ((el.dataset.off !== "1") === on) return;
+    if (on) delete el.dataset.off; else el.dataset.off = "1";
+    el.querySelector("span").textContent = on ? "Listening" : "";
+  }
+
+  // Who's speaking: the loudness of each person's in-app audio (and this phone's mic, for you), read with an
+  // AnalyserNode; people not in in-app audio (or before it connects) by their captions arriving. Sidekick's orb moves
+  // while it talks. A ring and sound bars on the avatar, "Robin is speaking…", and their words under their name.
+  const Speak = {
+    ctx: null,
+    m: new Map(), // pid -> { src, an, buf, on, lastLoud }
+    active: new Set(),
+    timer: null,
+    attach(pid, stream) {
+      try {
+        if (!stream || !stream.getAudioTracks().length) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = this.ctx || new AC();
+        if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        this.detach(pid, true);
+        const src = this.ctx.createMediaStreamSource(stream);
+        const an = this.ctx.createAnalyser();
+        an.fftSize = 512;
+        src.connect(an);
+        this.m.set(pid, { src, an, buf: new Float32Array(an.fftSize), on: false, lastLoud: 0 });
+        if (!this.timer) this.timer = setInterval(() => this.tick(), 40);
+      } catch (err) { console.error(err); }
+    },
+    detach(pid, quiet) {
+      const x = this.m.get(pid);
+      if (x) { try { x.src.disconnect(); } catch {} this.m.delete(pid); }
+      if (this.active.delete(pid) && !quiet) renderSpeaking();
+    },
+    tick() {
+      if (!this.m.size) { clearInterval(this.timer); this.timer = null; return; }
+      if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      const now = Date.now();
+      let changed = false;
+      for (const [pid, x] of this.m) {
+        x.an.getFloatTimeDomainData(x.buf);
+        let s = 0;
+        for (let i = 0; i < x.buf.length; i++) s += x.buf[i] * x.buf[i];
+        const rms = Math.sqrt(s / x.buf.length);
+        const mine = me && pid === me.person;
+        const loud = rms > 0.012 && !(mine && (Audio.muted || Audio.ducked));
+        if (loud) { x.lastLoud = now; if (!x.on) { x.on = true; this.active.add(pid); changed = true; } }
+        else if (x.on && now - x.lastLoud > 600) { x.on = false; this.active.delete(pid); changed = true; }
+      }
+      if (changed) renderSpeaking();
+    },
+  };
+  window.__skSpeak = () => ({ metered: [...Speak.m.keys()], active: [...Speak.active] });
+  const capUntil = new Map(); // pid -> until when they count as speaking, from a caption (no audio level for them)
+  const lastWords = new Map(); // pid -> { text, at }: their latest words, for the caption under their name
+  const capSeen = new Set();
+  const heardSeen = new Set();
+  function speakingIds() {
+    if (!view || !view.people) return [];
+    const now = Date.now();
+    return view.people.filter((p) => {
+      if (Speak.m.has(p.id)) return Speak.active.has(p.id);
+      if (p.id === view.me.id) return now - meWordsAt < 900;
+      return (capUntil.get(p.id) || 0) > now;
+    }).map((p) => p.id);
+  }
+  // Avatars that just joined pop in once; whoever's speaking gets the ring and bars
+  const popUntil = new Map();
+  let peopleSeen = null;
+  const avExtra = (pid) => `${speakingIds().includes(pid) ? " speaking" : ""}${(popUntil.get(pid) || 0) > Date.now() ? " pop" : ""}`;
+  const barsHTML = (pid) => (speakingIds().includes(pid) ? '<span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>' : "");
+  const firstName = (n) => String(n || "").replace(/\s*\(practice\)/, "");
+  function liveHTML() {
+    if (!view || !["call", "picks"].includes(phase)) return "";
+    const now = Date.now();
+    const parts = [];
+    if (heardState && now - heardState.at < HEARD_CHIP_MS && view.me.mode !== "form") parts.push(`<p class="heard-me" role="status"><span aria-hidden="true">🎙</span> Heard: “${esc(heardState.text.length > 60 ? `${heardState.text.slice(0, 58)}…` : heardState.text)}”</p>`);
+    const others = speakingIds().filter((id) => id !== view.me.id).map((id) => view.people.find((p) => p.id === id)).filter(Boolean);
+    const names = others.map((p) => firstName(p.name));
+    const line = !names.length ? "" : names.length === 1 ? `${names[0]} is speaking…` : names.length === 2 ? `${names[0]} and ${names[1]} are speaking…` : `${names[0]}, ${names[1]} and ${names.length - 2} more are speaking…`;
+    parts.push(`<p class="spk-line" id="spkLine" aria-live="polite">${esc(line)}</p>`);
+    const who = others[0];
+    const w = who && lastWords.get(who.id);
+    if (who && w && now - w.at < 9000) parts.push(`<p class="spk-cap ${colour(who.id)}"><b>${esc(firstName(who.name))}</b><span>${esc(w.text)}</span></p>`);
+    return parts.join("");
+  }
+  function renderLive() {
+    const el = document.getElementById("live");
+    if (!el) return;
+    const inner = liveHTML();
+    const html = inner ? `<div class="live-in">${inner}</div>` : "";
+    el.classList.toggle("over", phase === "call" && !STUDY); // over the bottom of the stage: the call never grows a scroll
+    if (el.__html === html) return;
+    el.__html = html;
+    // The aria-live line keeps its node, so screen readers announce changes to it
+    const keep = el.querySelector("#spkLine");
+    el.innerHTML = html;
+    const fresh = el.querySelector("#spkLine");
+    if (keep && fresh) { keep.textContent = fresh.textContent; fresh.replaceWith(keep); }
+    el.classList.toggle("has", /heard-me|spk-cap/.test(html) || /spk-line[^>]*>[^<]+</.test(html));
+  }
+  let spkSig = "";
+  function renderSpeaking() {
+    if (!view || !["call", "picks"].includes(phase)) return;
+    const sig = `${speakingIds().join(",")}|${skSpeaking()}`;
+    if (sig !== spkSig) {
+      spkSig = sig;
+      if (phase === "call") renderStage();
+      if (STUDY || phase === "picks") renderTop();
+      const orbs = document.querySelectorAll("#dock .orb, .bh .orb");
+      orbs.forEach((o) => { o.classList.toggle("speak", skSpeaking()); o.classList.toggle("live", skSpeaking() || listening()); });
+      window.__skSpeakLog = window.__skSpeakLog || [];
+      window.__skSpeakLog.push({ at: Date.now(), ids: speakingIds(), sk: skSpeaking() });
+    }
+    renderLive();
+    renderListen();
+  }
+  setInterval(() => { if (view && ["call", "picks"].includes(phase)) { renderSpeaking(); if (phase === "picks") tickPicks(); } }, 150);
+
+  // Each update: new captions and taps count as someone speaking, avatars that just joined pop, the re-ask and the
+  // closing line are fetched ahead of time
+  let prefetchedCard = null;
+  function onView() {
+    if (!view || !view.people) return;
+    const now = Date.now();
+    if (!peopleSeen) peopleSeen = new Set(view.people.map((p) => p.id));
+    for (const p of view.people) if (!peopleSeen.has(p.id)) { peopleSeen.add(p.id); popUntil.set(p.id, now + 700); setTimeout(() => { spkSig = ""; renderSpeaking(); }, 720); }
+    for (const c of view.captions || []) {
+      if (capSeen.has(c.id)) continue;
+      capSeen.add(c.id);
+      if (capSeen.size === 1 && view.captions.length > 1) { view.captions.forEach((x) => capSeen.add(x.id)); break; } // old lines on (re)load
+      lastWords.set(c.pid, { text: c.text, at: now });
+      if (c.pid !== view.me.id) capUntil.set(c.pid, now + Math.min(4500, lineMs(c.text)));
+    }
+    // Practice friends tap their answers: they "say" them (so a tester alone sees who's speaking work)
+    for (const h of view.heard || []) {
+      if (heardSeen.has(h.id)) continue;
+      heardSeen.add(h.id);
+      const p = view.people.find((x) => x.name === h.name);
+      if (!p || !/\(practice\)/.test(p.name) || (h.age || 0) > 3000) continue;
+      lastWords.set(p.id, { text: h.label, at: now });
+      capUntil.set(p.id, now + 1800);
+    }
+    if (readsHere() && view.card && view.card.prompt && !view.card.private && view.card.slot !== "mode" && prefetchedCard !== `${view.card.slot}:${view.card.at}`) {
+      prefetchedCard = `${view.card.slot}:${view.card.at}`;
+      Tts.prefetch(`Sorry, I missed that. ${view.card.prompt} Tap one or say it.`, view.voice && view.voice.slot);
+    }
+    if (readsHere() && view.picks && !onView.closing) { onView.closing = true; Tts.prefetch(CLOSING[(view.voice && view.voice.slot) || "concierge"], view.voice && view.voice.slot); }
+  }
+  const CLOSING = { friend: "Locked in. Enjoy your night!", concierge: "All set. Enjoy your evening." }; // lib/sidekick/personas.js
+
+  // No reply 6 s after someone's line: Sidekick asks the open question again, with its choices as buttons
+  let reask = null;
+  let replyWatch = null;
+  const REASK_MS = Number(window.SK_REASK_MS || 6000);
+  const lastSkLine = () => (view && view.sidekick || []).filter((x) => !x.system).slice(-1)[0];
+  function awaitReply() {
+    if (phase !== "call" || !view) return;
+    const l = lastSkLine();
+    const snap = { sk: l ? l.id : null, slot: view.card && view.card.slot };
+    clearTimeout(replyWatch);
+    replyWatch = setTimeout(() => checkReply(snap), REASK_MS);
+  }
+  function checkReply(snap) {
+    if (!view || phase !== "call" || agent || view.agentOn || view.mode !== "lead" || view.status !== "live") return;
+    if (thinking() || view.confirm || view.picks || (view.wait && view.wait.state !== "now")) return;
+    if (Line.cur) { replyWatch = setTimeout(() => checkReply(snap), 1000); return; } // Sidekick is mid-line: wait for it
+    const l = lastSkLine();
+    if ((l ? l.id : null) !== snap.sk) return; // it replied
+    const card = view.card;
+    if (!card || card.private || card.form || card.slot === "mode" || card.slot !== snap.slot || !card.options || !card.options.length) return;
+    if (card.options.some((o) => o.mine)) return; // this person's answer is in: it heard
+    reask = { id: `reask-${Date.now()}`, slot: card.slot, prompt: card.prompt, options: card.options.slice(0, 6), text: `Sorry, I missed that. ${card.prompt} Tap one or say it.`, after: snap.sk };
+    window.__skReasks = (window.__skReasks || 0) + 1;
+    renderSay();
+    if (readsHere()) playLine({ id: reask.id, text: reask.text }, { local: true });
+  }
+  function reaskUp() {
+    if (!reask || !view) return false;
+    const l = lastSkLine();
+    if ((l ? l.id : null) !== reask.after || phase !== "call" || !view.card || view.card.slot !== reask.slot || view.card.options.some((o) => o.mine)) { reask = null; return false; }
+    return true;
+  }
+  function renderReask(el) {
+    if (el.dataset.key === reask.id) return;
+    el.dataset.key = reask.id;
+    el.innerHTML = `<div class="cap speaking reask"><span class="cap-l">Sidekick</span><p class="cap-t">${esc(reask.text)}</p><div class="chips quick" role="group" aria-label="${esc(reask.prompt)}">${reask.options.map((o) => `<button class="chip" data-quick="${esc(reask.slot)}" data-value="${esc(o.value)}">${esc(o.label)}</button>`).join("")}</div></div>`;
+  }
+
+  // ---------- Picks in two steps ----------
+  // 1 · "Your options": each card lights up ("Reading now") while Sidekick reads it, the other dims, no vote buttons.
+  // 2 · "Pick one": once the picks line has been read (here, or on the phone reading it aloud), the vote buttons.
+  const Picks = { key: null, step: 1, since: 0, agentTalked: false };
+  window.__skPickSteps = window.__skPickSteps || [];
+  const picksSaid = () => (view.sidekick || []).filter((x) => x.move === "picks").slice(-1)[0];
+  function pickStep() {
+    const key = view.picks.map((p) => p.id).join(",");
+    if (Picks.key !== key) { Picks.key = key; Picks.step = 1; Picks.since = Date.now(); Picks.agentTalked = false; window.__skPickSteps.push({ step: 1, at: Date.now() }); }
+    if (agentSpeaking) Picks.agentTalked = true;
+    if (Picks.step === 1 && picksHeard()) { Picks.step = 2; window.__skPickSteps.push({ step: 2, at: Date.now() }); }
+    return Picks.step;
+  }
+  function picksHeard() {
+    const waited = Date.now() - Picks.since;
+    if (waited > 30000) return true;
+    if (view.agentOn) return !agentSpeaking && ((Picks.agentTalked && waited > 800) || waited > (view.me.planner ? 15000 : 12000));
+    const l = picksSaid();
+    if (!l) return waited > 1500;
+    return heardLine(l);
+  }
+  function readingIdx() {
+    const l = picksSaid();
+    if (!l) return Date.now() - Picks.since > 4000 ? 1 : 0;
+    const frac = Line.cur && Line.cur.id === l.id ? Line.progress : Line.done.has(l.id) ? 1 : (Date.now() - seenAt(l)) / lineMs(l.text);
+    const split = l.split && l.text ? l.split / l.text.length : 0.5;
+    return frac >= split ? 1 : 0;
+  }
+  function paintPicks() {
+    if (Picks.step !== 1) return;
+    const i = readingIdx();
+    document.querySelectorAll("#body .pick-card").forEach((c, j) => { c.classList.toggle("reading", j === i); c.classList.toggle("dim", j !== i); });
+  }
+  function tickPicks() {
+    if (!view || !view.picks) return;
+    const before = Picks.step;
+    if (pickStep() !== before) { const b = document.getElementById("body"); if (b) { b.__picksHTML = null; } renderPicks(); renderSay(); }
+    else paintPicks();
+  }
+  const stepHTML = (step) => `<p class="pk-step" id="pkStep" aria-live="polite">${step === 1 ? "<b>Your options</b> · 1 of 2" : "<b>Pick one</b> · 2 of 2"}</p>`;
 
   // ---------- In-app audio: WebRTC mesh, 2 to 6 people ----------
   // Each pair of phones connects directly. For each pair, the person whose id sorts first makes the
@@ -2788,6 +3188,7 @@
         this.on = true;
         this.muted = !micOn;
         this.apply();
+        Speak.attach(me.person, this.local); // "you" speaking: this phone's mic level
         if (IOS && SR) captionsUnavailable(); // iPhones can't run captions and a call on the mic together
         toast(IOS ? "In-app audio is on. Captions pause on iPhone, so type to Sidekick." : "In-app audio is on. Headphones stop echo.");
         this.sync();
@@ -2820,6 +3221,7 @@
       for (const pid of [...this.peers.keys()]) { this.signal(pid, "bye", null); this.drop(pid); }
       if (this.local) this.local.getTracks().forEach((t) => t.stop());
       this.local = null;
+      if (me) Speak.detach(me.person);
       const wasOn = this.on;
       this.on = false;
       if (capsOff) { capsOff = false; if (micOn) startRec(); }
@@ -2858,6 +3260,7 @@
       pc.ontrack = (e) => {
         el.srcObject = e.streams[0] || new MediaStream([e.track]);
         el.play().catch(() => toast("Tap anywhere to hear your crew."));
+        Speak.attach(pid, el.srcObject); // who's speaking: their loudness
       };
       pc.onconnectionstatechange = () => {
         if (this.peers.get(pid) !== peer) return;
@@ -2876,6 +3279,7 @@
       const p = this.peers.get(pid);
       if (!p) return;
       this.peers.delete(pid);
+      Speak.detach(pid);
       try { p.pc.close(); } catch {}
       p.el.remove();
       if (phase) renderTop();
@@ -3002,7 +3406,8 @@
   let lastRead = null;
   function readAloud(tries = 0) {
     // Barge-in: if anyone else starts talking while Sidekick is speaking, stop at once
-    if (view.people.some((p) => p.talking && p.id !== view.me.id)) { if (Tts.speaking()) Tts.stop(); if ("speechSynthesis" in window && speechSynthesis.speaking) speechSynthesis.cancel(); }
+    // (someone who spoke after the line started, not before it)
+    if (Line.cur && Line.cur.startedAt && view.people.some((p) => p.talking && p.id !== view.me.id && p.spokeAt > Line.cur.startedAt)) { if (Tts.speaking()) Tts.stop(); if ("speechSynthesis" in window && speechSynthesis.speaking) speechSynthesis.cancel(); }
     // Who reads aloud: the planner's phone (unless the voice agent is speaking there), and, when the crew
     // is in in-app audio, every phone in it, so remote friends hear Sidekick too
     const plannerReads = view.me.planner && !agent && !agentStarting;
@@ -3015,12 +3420,88 @@
     // is mid-sentence. The person who just asked Sidekick something isn't "talking over" its answer.
     const over = view.people.some((p) => p.talking && p.spokeAt > last.at) || Boolean(interim.trim());
     if (over && tries < 8) return void setTimeout(() => readAloud(tries + 1), 400);
+    // One line at a time: a new line waits for the one playing to finish (it used to cut it off mid-sentence)
+    if (Line.cur) return;
     lastRead = last.id;
-    let ended = false;
-    const resume = () => { if (ended) return; ended = true; Audio.duck(false); if (paused) { paused = false; restartRec(150); } };
-    const start = () => { Audio.duck(true); if (micOn) { paused = true; stopRec(); } }; // don't caption (or send) Sidekick's own voice
-    speakLine(last.text, view.voice.slot, view.voice, { onstart: start, onend: resume });
-    setTimeout(resume, 6000 + Voice.speakable(last.text).split(/\s+/).length * 600); // some phones never fire the end
+    playLine(last);
+  }
+
+  // ---------- The line playing now ----------
+  // Line.cur is Sidekick's line this phone is reading aloud. It ends on the audio's end, or, when a phone never says
+  // (iPhones), as soon as nothing is playing any more (checked every 250 ms), so the mic is back within a second.
+  // Screen changes wait for it (holdScreen), the picks light up the card being read, and the other phones hear
+  // through POST read that it's done.
+  const Line = { cur: null, progress: 0, done: new Set(), seen: new Map() };
+  window.__skLineLog = window.__skLineLog || [];
+  window.__skLineBusy = () => Boolean(Line.cur);
+  window.__skMicState = () => ({ micOn, paused, recLive, capsOff, rec: Boolean(rec), cur: Line.cur && Line.cur.id });
+  function playLine(l, { local = false } = {}) {
+    const cur = { id: l.id, text: l.text, split: l.split, move: l.move, at: Date.now(), started: false, startedAt: 0, ended: false, via: null, local };
+    Line.cur = cur;
+    Line.progress = 0;
+    const words = Voice.speakable(l.text).split(/\s+/).length;
+    let misses = 0;
+    const finish = () => {
+      if (cur.ended) return;
+      cur.ended = true;
+      clearInterval(watch);
+      clearTimeout(last);
+      if (Line.cur === cur) Line.cur = null;
+      Line.done.add(cur.id);
+      window.__skLineLog.push({ id: cur.id, text: cur.text, end: Date.now(), start: cur.startedAt, at: cur.at, local });
+      if (!local && me) send("read", { id: cur.id });
+      Audio.duck(false);
+      if (paused) { paused = false; restartRec(150); }
+      renderSpeaking();
+      setTimeout(() => { if (!view) return; render(); readAloud(); }, 0); // the next screen first, then its line
+    };
+    const start = () => {
+      if (cur.started || cur.ended) return;
+      cur.started = true;
+      cur.startedAt = Date.now();
+      window.__skLineLog.push({ id: cur.id, text: cur.text, start: cur.startedAt, at: cur.at, local });
+      Audio.duck(true);
+      if (micOn) { flushInterim(); paused = true; stopRec(); } // don't caption (or send) Sidekick's own voice
+      renderSpeaking();
+    };
+    speakLine(l.text, view.voice.slot, view.voice, { onstart: start, onend: finish, onprogress: (f) => { if (Line.cur === cur) Line.progress = f; }, onvia: (v) => { cur.via = v; } });
+    const watch = setInterval(() => {
+      if (cur.ended) return clearInterval(watch);
+      if (!cur.started) { if (Date.now() - cur.at > 11000) finish(); return; }
+      const playing = cur.via === "tts" ? Tts.speaking() : cur.via === "phone" ? ("speechSynthesis" in window && speechSynthesis.speaking) || Date.now() - cur.startedAt < words * 220 : true;
+      misses = playing ? 0 : misses + 1;
+      if (misses >= 2) finish(); // the end event never came: nothing is playing, so the line is over
+    }, 250);
+    const last = setTimeout(finish, 11000 + words * 600); // the very last resort
+  }
+  const skSpeaking = () => Boolean((Line.cur && Line.cur.started) || agentSpeaking || remoteLine());
+  // A phone that doesn't read aloud: Sidekick is speaking from the planner's phone, roughly for the line's length
+  const lineMs = (text) => 700 + String(text || "").split(/\s+/).filter(Boolean).length * 360;
+  function seenAt(l) { if (!Line.seen.has(l.id)) Line.seen.set(l.id, Date.now()); return Line.seen.get(l.id); }
+  function heardLine(l) {
+    if (!l) return true;
+    if (Line.done.has(l.id) || (view.readDone || []).includes(l.id)) return true;
+    if (Line.cur && Line.cur.id === l.id) return false;
+    return Date.now() - seenAt(l) > lineMs(l.text) + 600;
+  }
+  function remoteLine() {
+    if (!view || readsHere()) return false;
+    const l = (view.sidekick || []).filter((x) => !x.system).slice(-1)[0];
+    return Boolean(l && Date.now() - (l.at || 0) < 20000 && !heardLine(l));
+  }
+  const readsHere = () => Boolean(view && view.me && ((view.me.planner && !agent && !agentStarting) || (Audio.on && !view.me.planner)));
+  // Hold the old screen while a line should finish first: the line playing here (or the agent talking), and before the
+  // end, the closing line too (here, or on the phone reading it)
+  const gate = { since: 0, timer: null };
+  const GATE_MS = 8000;
+  function holdScreen(next) {
+    if (agentSpeaking) return true;
+    if (Line.cur && !Line.cur.ended) return !(next === "picks" && Line.cur.move === "picks"); // the picks line plays over its own cards
+    if (next === "picks") return false;
+    const closing = (view.sidekick || []).filter((x) => !x.system && x.move === "locked").slice(-1)[0];
+    if (closing) return !heardLine(closing);
+    // The closing line is on its way (or, with the natural voice, the agent's goodbye is about to start)
+    return Date.now() - (gate.since || Date.now()) < (view.agentOn ? 2500 : 1500);
   }
 
   // ---------- Sidekick's voice status: can anyone hear it, and if not, why ----------
@@ -3214,15 +3695,19 @@
     speaking() { return Boolean(this.el && !this.el.paused && !this.el.ended && this.el.src !== SILENT); },
     stop() { if (this.el) { this.el.onended = this.el.onerror = null; this.el.pause(); if (this.done) { const d = this.done; this.done = null; d(); } } },
     // Resolves true once the ElevenLabs audio started playing, false if the phone's voice should say it
-    async play(text, persona, { onstart, onend } = {}) {
+    async play(text, persona, { onstart, onend, onprogress } = {}) {
       if (this.off) return false;
       const line = Voice.speakable(text);
       const key = `${persona}|${line}`;
       try {
         let url = this.urls.get(key);
+        // Once a line has come through this call, the next ones stream: the audio starts while it's still downloading
+        let streamed = false;
+        if (!url && this.streamOk && !window.__skNoStream) { url = `/api/sk/tts?${new URLSearchParams({ text: line, persona: persona || "" })}`; streamed = true; }
         if (!url) {
           url = await this.fetch(line, persona);
           if (!url) return false;
+          this.streamOk = true;
         }
         this.stop();
         if ("speechSynthesis" in window) speechSynthesis.cancel();
@@ -3230,15 +3715,18 @@
         a.muted = false;
         a.src = url;
         let finished = false;
-        const finish = () => { if (finished) return; finished = true; this.done = null; if (onend) onend(); };
+        const finish = () => { if (finished) return; finished = true; this.done = null; a.ontimeupdate = null; if (onend) onend(); };
         this.done = finish;
         a.onended = finish;
-        a.onerror = finish;
+        a.onerror = streamed ? null : finish; // a stream that fails before playing falls back to the whole file below
+        a.ontimeupdate = () => { if (onprogress && a.duration && isFinite(a.duration)) onprogress(Math.min(1, a.currentTime / a.duration)); };
         try { await a.play(); } catch (err) {
+          if (streamed && !(err && err.name === "NotAllowedError")) { this.done = null; this.streamOk = false; return this.play(text, persona, { onstart, onend, onprogress }); }
           // The phone refused to play (iPhones until a tap): say so, and keep the line for "Tap to turn on sound"
           if (err && err.name === "NotAllowedError") { VS.playBlocked = true; voiceReport("play", "NotAllowedError"); vset("backup", "ok"); renderVoice(); }
           throw err;
         }
+        if (streamed) a.onerror = finish;
         window.__skTts = (window.__skTts || 0) + 1; // lines played in the ElevenLabs voice (for the tests)
         VS.playBlocked = false;
         vset("backup", "ok");
@@ -3278,9 +3766,10 @@
     prefetch(text, persona) { if (!this.off && text) this.fetch(Voice.speakable(text), persona).catch(() => {}); },
   };
   // One line: the ElevenLabs voice, or the phone's own voice when that can't play
-  function speakLine(text, persona, builtIn, { onstart, onend } = {}) {
+  function speakLine(text, persona, builtIn, { onstart, onend, onprogress, onvia } = {}) {
     VS.last = { text, persona, builtIn }; // for "Try sound again" and "Tap to turn on sound"
-    return Tts.play(text, persona, { onstart, onend }).then((ok) => {
+    return Tts.play(text, persona, { onstart, onend, onprogress }).then((ok) => {
+      if (onvia) onvia(ok ? "tts" : "phone");
       if (ok) return ok;
       if (!("speechSynthesis" in window)) { vset("phone", "unavailable"); if (onend) onend(); return ok; }
       try {
@@ -3288,10 +3777,14 @@
         const tail = u.chunks[u.chunks.length - 1];
         let started = false;
         u.onstart = () => { started = true; vset("phone", "ok"); if (onstart) onstart(); };
+        // How far through the line it is: each sentence's start, as a share of the whole (the picks' reading highlight)
+        const total = u.chunks.reduce((n, c) => n + c.text.length, 0) || 1;
+        let sofar = 0;
+        u.chunks.forEach((c, i) => { const from = sofar / total; sofar += c.text.length; if (i) c.onstart = () => onprogress && onprogress(from); });
         for (const c of u.chunks) c.onerror = (e) => { if (e && /not-allowed/.test(e.error || "")) vset("phone", "blocked"); if (onend) onend(); };
         if (onend) tail.onend = onend;
-        // Some phones neither speak nor say why: nothing started in 3 s means it was blocked
-        setTimeout(() => { if (!started && !speechSynthesis.speaking && VS.phone !== "ok") vset("phone", "blocked"); }, 3000);
+        // Some phones neither speak nor say why: nothing started in 3 s means it was blocked, and the line is over
+        setTimeout(() => { if (!started && !speechSynthesis.speaking) { if (VS.phone !== "ok") vset("phone", "blocked"); if (onend) onend(); } }, 2500);
       } catch { vset("phone", "unavailable"); if (onend) onend(); }
       return false;
     });
