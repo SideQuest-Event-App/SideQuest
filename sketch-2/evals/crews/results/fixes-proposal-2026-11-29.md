@@ -104,6 +104,7 @@ crews can't tell the two apart; a few crews where they differ (2 of 3 free, 4 of
 
 **D. Let the group decide.** No fixed number. When someone can't make it, the group gets three options: go ahead
 without them, move to another night (the app suggests the next night that works for the most people), or cancel.
+**The app never decides for the group:** every change needs the group's vote or the planner.
 - **Talk first, then vote.** On a call, Sidekick raises it and steps back ("Maya can't do Friday. Talk it over, and
   tell me when you've decided"), and anyone can call the vote. After a call, the notification offers "Start a quick
   call" or a link to share to the group chat. Most votes wins; on a tie, the planner decides.
@@ -113,7 +114,9 @@ without them, move to another night (the app suggests the next night that works 
   events), 24 hours before a free one, so nobody loses ticket money on a last-minute change.
 - **If nobody votes, the planner decides.** When the vote closes with no votes, the planner is notified and makes the
   call: they choose go ahead, move or cancel in the app (so the plan updates), and "Share to group chat" sends the
-  decision with the message already written. If the planner hasn't decided 12 hours later, the plan stays as it is.
+  decision with the message already written. If the planner hasn't decided 12 hours later, nothing changes: the app
+  doesn't move, cancel or confirm anything, stops the reminders, and tells the planner "No decision was made, so the
+  plan hasn't changed."
 - **Nudges:** the first one 6 hours after it comes up (quiet hours, 11pm to 9am by default, push it to the morning),
   at most one reminder a day around 6pm and at most two, a "last call" 6 hours before the vote closes, and "decide
   now" when there's under 12 hours left. A simulation of events 1 to 14 days out found no nudge landing in quiet
