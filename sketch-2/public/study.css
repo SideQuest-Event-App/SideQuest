@@ -221,3 +221,12 @@ a.btn{text-decoration:none;color:var(--t1)}
 .code{font:600 34px/40px var(--m);letter-spacing:.06em;padding:8px 18px;border-radius:14px;background:var(--surf);border:1px solid rgba(255,255,255,.12);align-self:center;user-select:all}
 .steps .step{display:block}
 .hero{text-wrap:wrap}.nb{white-space:nowrap}
+/* The last questions: two short screens */
+.fq-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.fq-step{color:var(--acc);font-weight:600;letter-spacing:.02em}
+.fq-dots{display:flex;gap:5px}.fq-dots i{width:24px;height:4px;border-radius:9px;background:rgba(255,255,255,.14)}.fq-dots i.on{background:var(--pri)}
+.fq-back{width:44px;height:44px;border-radius:14px;background:var(--raise);font-size:20px;display:grid;place-items:center}
+.fq-explain{display:grid;gap:4px;font-size:13px;color:var(--t2);background:var(--surf);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px}
+.fq-explain b{color:var(--t1)}
+.fq-hint{color:var(--t3)}
+.rate.five button[aria-pressed=true]{background:var(--pri);color:#13101b}

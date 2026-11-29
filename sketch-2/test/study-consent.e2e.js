@@ -30,7 +30,7 @@ const CONSENT = { age: true, gta: true, phone: true, agree: true };
 
 // ---------- The approved text, word for word ----------
 const INTRO = "SideQuest is a student project for a university course. It helps groups of friends in Toronto find and plan nights out, with a planning assistant called Sidekick.";
-const HEADINGS = ["Help us test SideQuest", "Why we're doing this", "What you'll be asked to do (about 20–25 minutes)", "Why you were invited", "What we collect", "What we don't collect", "Your choices", "How long we keep it", "How we use it", "Questions?", "Please confirm"];
+const HEADINGS = ["Help us test SideQuest", "Why we're doing this", "What you'll be asked to do (about 25–30 minutes)", "Why you were invited", "What we collect", "What we don't collect", "Your choices", "How long we keep it", "How we use it", "Questions?", "Please confirm"];
 const BULLETS = [
   "To learn whether SideQuest makes planning a night out with friends easier.",
   "To find out which of two Sidekick voices people prefer.",

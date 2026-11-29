@@ -292,6 +292,12 @@ const blindCheck = (text, where) => { for (const re of BLIND) assert(!re.test(te
         await page.click("[data-keep='1']");
         await page.fill("#why", "Asia here: it felt calmer, Robin agreed");
         await page.click("[data-seq='6']");
+        await page.click("[data-fq='lean'][data-n='1']");
+        await page.click("[data-fq='comfort'][data-n='5']");
+        await page.click("#finalNext");
+        await page.waitForSelector("form[data-final='2']");
+        await page.click("[data-fq='fit'][data-n='4']");
+        await page.click("[data-fq='share'][data-n='4']");
         await page.click("[data-use='plan']");
         await visible("the comparison survey");
         await shot("3-comparison-survey.png");
@@ -351,6 +357,13 @@ const blindCheck = (text, where) => { for (const re of BLIND) assert(!re.test(te
       const summary = JSON.parse((await get(`/api/sk/study/summary?key=${KEY}`)).text);
       assert.strictEqual(summary.preference.testers, 2);
       assert.strictEqual(summary.first_call.A.calls + summary.first_call.B.calls, 2);
+      // The last questions: new columns per tester, and counts and means in the summary (the browser tester answered them)
+      for (const k of ["plan_now", "lean_call_form", "lean_why", "comfort_sharing", "taste_fit", "felt_off", "new_to_toronto", "share_likely", "share_why"]) assert(k in json.preferences[0], `missing ${k}`);
+      assert(json.preferences.some((p) => p.lean_call_form === 1 && p.comfort_sharing === 5 && p.taste_fit === 4 && p.share_likely === 4));
+      assert.strictEqual(summary.last_questions.lean_call_form.all.answers, 1);
+      assert.strictEqual(summary.last_questions.comfort_sharing.all.mean, 5);
+      assert.strictEqual(summary.last_questions.taste_fit.all.counts[4], 1);
+      assert.strictEqual(summary.last_questions.share_likely.kept_A.answers + summary.last_questions.share_likely.kept_B.answers, 1);
     });
   } finally {
     server.kill();

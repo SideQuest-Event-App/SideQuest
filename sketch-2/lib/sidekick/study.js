@@ -721,7 +721,9 @@ function preferenceRows() {
   for (const s of included()) {
     for (const t of Object.values(s.testers)) {
       if (!t.final) continue;
-      rows.push({ session: s.id, session_index: s.index, order: s.order, tester: t.n, ...accountCols(t), keep_voice: t.final.keep, keep_arm: t.final.keepArm, keep_persona: ARMS[t.final.keepArm], kept_first_heard: t.final.keep === 1, seq: t.final.seq, why: t.final.why || "", use_most: t.final.use || null, change: t.final.change || "" });
+      rows.push({ session: s.id, session_index: s.index, order: s.order, tester: t.n, ...accountCols(t), keep_voice: t.final.keep, keep_arm: t.final.keepArm, keep_persona: ARMS[t.final.keepArm], kept_first_heard: t.final.keep === 1, seq: t.final.seq, why: t.final.why || "", use_most: t.final.use || null, change: t.final.change || "",
+        plan_now: t.final.planNow || "", lean_call_form: t.final.lean ?? null, lean_why: t.final.leanWhy || "", comfort_sharing: t.final.comfort ?? null,
+        taste_fit: t.final.fit ?? null, felt_off: t.final.fitWhy || "", new_to_toronto: t.final.newTo || "", share_likely: t.final.share ?? null, share_why: t.final.shareWhy || "" });
     }
   }
   return rows;
@@ -860,6 +862,11 @@ function summary() {
     first_call: byArm(calls.filter((x) => x.call === 1)),
     second_call: byArm(calls.filter((x) => x.call === 2)),
     preference: { testers: prefs.length, keep_A: keepA, keep_B: prefs.length - keepA, p_value: binomial(keepA, prefs.length), mean_seq: mean(prefs.map((p) => p.seq)) },
+    // The last questions' 1-5 ratings: counts and means for everyone, then split by the voice kept
+    last_questions: Object.fromEntries(["lean_call_form", "comfort_sharing", "taste_fit", "share_likely"].map((k) => {
+      const of = (rows) => { const v = rows.map((p) => p[k]).filter((x) => x != null); return { answers: v.length, mean: mean(v), counts: Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, v.filter((x) => x === n).length])) }; };
+      return [k, { all: of(prefs), kept_A: of(prefs.filter((p) => p.keep_arm === "A")), kept_B: of(prefs.filter((p) => p.keep_arm === "B")) }];
+    })),
     order_check: { kept_first_heard: keepFirst, kept_second_heard: prefs.length - keepFirst, p_value: binomial(keepFirst, prefs.length), keep_A_when_AB: prefs.filter((p) => p.order === "AB" && p.keep_arm === "A").length, keep_A_when_BA: prefs.filter((p) => p.order === "BA" && p.keep_arm === "A").length, testers_AB: prefs.filter((p) => p.order === "AB").length, testers_BA: prefs.filter((p) => p.order === "BA").length },
   };
 }
@@ -1106,7 +1113,11 @@ async function handle(req, res, url, { readBody, sendJSON }) {
       const seq = int(body.seq, 1, 7);
       if (!keep || !seq) return sendJSON(res, 400, { error: "Pick a voice and an answer from 1 to 7." });
       const keepArm = s.order[keep - 1];
-      t.final = { keep, keepArm, seq, why: scrub(body.why, s.id), use: USE_MOST.includes(body.use) ? body.use : null, change: scrub(body.change, s.id), at: now() };
+      // The last questions' ratings (1 to 5; the page needs them before Send) and their optional typed answers
+      const r5 = (k) => int(body[k], 1, 5);
+      t.final = { keep, keepArm, seq, why: scrub(body.why, s.id), use: USE_MOST.includes(body.use) ? body.use : null, change: scrub(body.change, s.id),
+        planNow: scrub(body.planNow, s.id), lean: r5("lean"), leanWhy: scrub(body.leanWhy, s.id), comfort: r5("comfort"), fit: r5("fit"), fitWhy: scrub(body.fitWhy, s.id),
+        newTo: scrub(body.newTo, s.id), share: r5("share"), shareWhy: scrub(body.shareWhy, s.id), at: now() };
       save(s);
       return sendJSON(res, 200, testerView(s, tid));
     }

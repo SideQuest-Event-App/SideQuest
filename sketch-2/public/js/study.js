@@ -13,7 +13,7 @@
   let tid = sid ? store.get(`study:${sid}:tid`) : null;
   let view = null;
   let open = null; // which step's panel is open
-  const draft = { 1: {}, 2: {}, final: { why: "", change: "" } };
+  const draft = { 1: {}, 2: {}, final: { page: 1, why: "", change: "", planNow: "", leanWhy: "", fitWhy: "", newTo: "", shareWhy: "" } };
 
   let toastTimer;
   function toast(msg) {
@@ -72,7 +72,7 @@
       <header class="lights"><span class="tag pri">SideQuest study</span><h1 class="hero">Help us test <span class="nb">SideQuest</span></h1></header>
       <p class="intro">SideQuest is a student project for a university course. It helps groups of friends in Toronto find and plan nights out, with a planning assistant called Sidekick.</p>
       ${section("why", "iv", "Why we're doing this", bullets(["To learn whether SideQuest makes planning a night out with friends easier.", "To find out which of two Sidekick voices people prefer.", "To improve the app and finish our class project."]))}
-      ${section("todo", "iv", `What you'll be asked to do <span class="sub">(about 20–25 minutes)</span>`, `
+      ${section("todo", "iv", `What you'll be asked to do <span class="sub">(about 25–30 minutes)</span>`, `
         <ol class="tl" aria-label="The four steps">${[["Questions", "2–3 min", "v"], ["Try the app", "5 short tasks", "v"], ["Call 1", "Sidekick", "t"], ["Call 2", "other voice", "t"]].map(([t, s, c], i) => `<li><i class="${c}" aria-hidden="true">${i + 1}</i><span class="tl-t">${t}</span><span class="tl-s">${s}</span></li>`).join("")}</ol>
         ${bullets(["Answer a few short questions about how you usually go out (2–3 minutes).", "Try SideQuest's main features with five short tasks (finding an event, the map, your profile, Squads).", "Try the app: look around, start a plan, and have a short planning call with Sidekick.", "Try a second, shorter call with a different Sidekick voice. This is an A/B test: you won't be told which voice is which.", "Answer a few quick questions about each call."])}`)}
       ${section("invited", "it", "Why you were invited", `<p class="c14">You can take part if you:</p>
@@ -447,21 +447,50 @@
 
   // ---------- The final questions (a screen of their own, after both calls) ----------
   const USE = [["discover", "Discover"], ["map", "Map"], ["squads", "Squads"], ["plan", "Plan with Sidekick"], ["profile", "Profile"]];
+  // Two short screens: 1 "About Sidekick", 2 "You and the app". Ratings are needed before Next / Send; typed answers are optional.
+  const FINAL_TEXT = ["why", "planNow", "leanWhy", "fitWhy", "newTo", "shareWhy", "change"];
+  const PAGE1 = ["keep", "seq", "lean", "comfort"];
+  const PAGE2 = ["fit", "use", "share"];
   function finalScreen() {
     const d = draft.final;
+    const q = (label, inner) => `<div class="likert fq" role="group" aria-label="${esc(label)}"><p>${esc(label)}</p>${inner}</div>`;
+    const five = (k, lo, hi) => `<div class="rate five">${[1, 2, 3, 4, 5].map((x) => `<button type="button" data-fq="${k}" data-n="${x}" aria-pressed="${d[k] === x}" aria-label="${x}">${x}</button>`).join("")}</div>
+        <div class="ends" aria-hidden="true"><span>${esc(lo)}</span><span>${esc(hi)}</span></div>`;
+    const text = (k, label, rows = 2, ph = "") => `<label class="f">${esc(label)}<textarea class="in" id="${k}" data-ft="${k}" maxlength="300" rows="${rows}"${ph ? ` placeholder="${esc(ph)}"` : ""}>${esc(d[k])}</textarea></label>`;
+    const hint = '<p class="small fq-hint">Please don\'t include names or contact details in your answers.</p>';
+    const dots = `<span class="fq-dots" aria-hidden="true"><i class="on"></i><i${d.page === 2 ? ' class="on"' : ""}></i></span>`;
+    if (d.page !== 2) {
+      app.innerHTML = `${endBar("last questions")}
+      <div class="fq-head"><span class="small fq-step">Last questions · 1 of 2</span>${dots}</div>
+      <h1 class="final-t">About Sidekick</h1>
+      <form class="stack" data-final="1">
+      ${q("Which voice would you keep?", `<div class="keep">${[1, 2].map((x) => `<button type="button" data-keep="${x}" aria-pressed="${d.keep === x}">Voice ${x}</button>`).join("")}</div>`)}
+      ${text("why", "Why? (optional)", 3, "It sounded…")}
+      ${q("Overall, how easy or hard was planning with Sidekick?", `<div class="rate seven">${[1, 2, 3, 4, 5, 6, 7].map((x) => `<button type="button" data-seq="${x}" aria-pressed="${d.seq === x}" aria-label="${x}">${x}</button>`).join("")}</div>
+        <div class="ends" aria-hidden="true"><span>Very hard</span><span>Very easy</span></div>`)}
+      ${text("planNow", "How do you plan nights with friends now (group chat, one person decides, etc.), and how did Sidekick compare? (optional)", 3)}
+      ${q("For deciding with your group, which would you lean toward?", `<div class="fq-explain"><span><b>A call:</b> everyone talks it through live with Sidekick, like you just did.</span><span><b>A form:</b> everyone answers a few questions on their own time, and Sidekick picks when they're all in.</span></div>
+        ${five("lean", "Definitely a call", "Definitely a form")}`)}
+      ${text("leanWhy", "What makes you lean that way? (optional)")}
+      ${q("How comfortable were you sharing your budget and dealbreakers with Sidekick?", five("comfort", "Not at all", "Very comfortable"))}
+      ${hint}
+      <button class="btn pri" type="button" id="finalNext" ${PAGE1.every((k) => d[k]) ? "" : "disabled"}>Next</button></form>`;
+      return;
+    }
     app.innerHTML = `${endBar("last questions")}
-      <h1 class="final-t">Last few questions</h1>
-      <form class="stack" data-final>
-      <div class="likert" role="group" aria-label="Which voice would you keep?"><p>Which voice would you keep?</p>
-        <div class="keep">${[1, 2].map((x) => `<button type="button" data-keep="${x}" aria-pressed="${d.keep === x}">Voice ${x}</button>`).join("")}</div></div>
-      <label class="f">Why? (optional)<textarea class="in" id="why" maxlength="300" rows="3" placeholder="It sounded…">${esc(d.why)}</textarea></label>
-      <div class="likert" role="group" aria-label="Overall, how easy or hard was planning with Sidekick?"><p>Overall, how easy or hard was planning with Sidekick?</p>
-        <div class="rate seven">${[1, 2, 3, 4, 5, 6, 7].map((x) => `<button type="button" data-seq="${x}" aria-pressed="${d.seq === x}" aria-label="${x}">${x}</button>`).join("")}</div>
-        <div class="ends" aria-hidden="true"><span>Very hard</span><span>Very easy</span></div></div>
-      <div class="likert" role="group" aria-label="Which part would you use most?"><p>Which part would you use most?</p>
-        <div class="opts">${USE.map(([k, l]) => `<button type="button" data-use="${k}" aria-pressed="${d.use === k}">${esc(l)}</button>`).join("")}</div></div>
-      <label class="f">One thing you'd change? (optional)<textarea class="in" id="change" maxlength="300" rows="3">${esc(d.change)}</textarea></label>
-      <button class="btn pri" type="submit" ${d.keep && d.seq && d.use ? "" : "disabled"}>Send</button></form>`;
+      <div class="fq-head"><button class="icon-btn fq-back" type="button" id="finalBack" aria-label="Back to the first questions">‹</button>${dots}</div>
+      <span class="small fq-step">Last questions · 2 of 2</span>
+      <h1 class="final-t">You and the app</h1>
+      <form class="stack" data-final="2">
+      ${q("How well did the events and places shown match your taste?", five("fit", "Not at all", "Very well"))}
+      ${text("fitWhy", "What felt off? (optional)")}
+      ${q("Which part would you use most?", `<div class="opts">${USE.map(([k, l]) => `<button type="button" data-use="${k}" aria-pressed="${d.use === k}">${esc(l)}</button>`).join("")}</div>`)}
+      ${text("newTo", "If you were new to Toronto, which part of the app would help you most, and what would be missing? (optional)", 3)}
+      ${q("How likely are you to send the Sidekick link to your group chat this week?", five("share", "Not at all likely", "Very likely"))}
+      ${text("shareWhy", "How so? (optional)")}
+      ${text("change", "One thing you'd change? (optional)", 3)}
+      ${hint}
+      <button class="btn pri" type="submit" ${PAGE1.every((k) => d[k]) && PAGE2.every((k) => d[k]) ? "" : "disabled"}>Send</button></form>`;
   }
 
   function callPanel(n) {
@@ -711,11 +740,20 @@
     if (rate) {
       const form = rate.closest("form");
       if (form.dataset.survey) { draft[form.dataset.survey][rate.dataset.q] = Number(rate.dataset.n); render(); }
+      else if (rate.dataset.fq) { draft.final[rate.dataset.fq] = Number(rate.dataset.n); finalScreen(); }
       else { draft.final.seq = Number(rate.dataset.seq); finalScreen(); }
       return;
     }
     const keep = t.closest("[data-keep]");
     if (keep) { draft.final.keep = Number(keep.dataset.keep); finalScreen(); return; }
+    if (t.closest("#finalNext") || t.closest("#finalBack")) {
+      draft.final.page = t.closest("#finalNext") ? 2 : 1;
+      finalScreen();
+      window.scrollTo(0, 0);
+      const h = app.querySelector(".final-t");
+      if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+      return;
+    }
     if (t.closest("#startCall2")) {
       const input = document.getElementById("name2");
       const name = (input ? input.value : store.get("sk:name") || "").trim();
@@ -745,8 +783,7 @@
     }
   });
   app.addEventListener("input", (e) => {
-    if (e.target.id === "why") draft.final.why = e.target.value;
-    if (e.target.id === "change") draft.final.change = e.target.value;
+    if (e.target.dataset && e.target.dataset.ft && FINAL_TEXT.includes(e.target.dataset.ft)) draft.final[e.target.dataset.ft] = e.target.value;
   });
   app.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -756,7 +793,8 @@
     try {
       if (form.dataset.survey) view = await post("survey", { n: Number(form.dataset.survey), ...draft[form.dataset.survey] });
       else {
-        view = await post("final", { keep: draft.final.keep, seq: draft.final.seq, why: draft.final.why, use: draft.final.use, change: draft.final.change });
+        const { page, ...answers } = draft.final;
+        view = await post("final", answers);
         appUser.giveBack(view.you.profile); // done with the app as the study profile
         window.scrollTo(0, 0);
       }
@@ -773,7 +811,7 @@
       const next = await api(`/api/sk/study/${encodeURIComponent(sid)}?t=${encodeURIComponent(tid)}`);
       if (JSON.stringify(next) !== JSON.stringify(view)) {
         const first = !view;
-        const typing = document.activeElement && ["why", "change"].includes(document.activeElement.id);
+        const typing = document.activeElement && FINAL_TEXT.includes(document.activeElement.id);
         const onQuestions = !next.you.questionnaire.done; // the questionnaire keeps what's picked
         const onFinal = view && view.you.surveys[1] && view.you.surveys[2] && !view.you.final && next.you.surveys[1] && next.you.surveys[2] && !next.you.final; // so do the last questions
         view = next;

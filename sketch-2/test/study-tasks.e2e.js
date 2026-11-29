@@ -142,11 +142,11 @@ const PLACES = [
       assert.deepStrictEqual(studySettingsFrom(null), { filled: [] });
     });
 
-    await test("The consent shows the new text (20–25 minutes, the five tasks, task data, the private profile line) and no account step", async () => {
+    await test("The consent shows the new text (25–30 minutes, the five tasks, task data, the private profile line) and no account step", async () => {
       await page.goto(`${base}/study`);
       await page.waitForSelector("#c-age");
       const heads = (await page.locator("#app h1, #app h2").allInnerTexts()).map(norm);
-      assert(heads.includes("What you'll be asked to do (about 20–25 minutes)"), JSON.stringify(heads));
+      assert(heads.includes("What you'll be asked to do (about 25–30 minutes)"), JSON.stringify(heads));
       const lis = (await page.locator("#app .cbl li").allInnerTexts()).map(norm);
       for (const b of ["Try SideQuest's main features with five short tasks (finding an event, the map, your profile, Squads).", "Whether you finished each task, how long it took, and how easy it felt.", "You don't need an account. We set up a private study profile for you, with no name or email, and delete it with your answers."]) assert(lis.includes(b), `missing: ${b}`);
       const text = norm(await page.locator("#app").innerText());
@@ -474,27 +474,57 @@ const PLACES = [
       await p3.close();
     });
 
-    await test("The last questions: the voice, overall ease, Which part would you use most? and One thing you'd change? are saved", async () => {
+    await test("The last questions, in two screens: About Sidekick (needs its ratings for Next), then You and the app; every answer is saved and exported", async () => {
       const nights = (await getJSON("/api/sk/nights")).body.nights.filter((n) => n.events > 0).slice(0, 2).map((n) => n.date);
       await bothCalls((a, b) => post(`/api/sk/study/${sid}/${a}`, { t: tid, ...b }), nights);
       await page.goto(`${base}/study?s=${sid}`);
-      await page.waitForSelector("form[data-final]");
-      assert.strictEqual(norm(await page.locator(".final-t").innerText()), "Last few questions");
+      await page.waitForSelector("form[data-final='1']");
+      assert.strictEqual(norm(await page.locator(".final-t").innerText()), "About Sidekick");
+      assert(/1 of 2/.test(await page.locator(".fq-step").innerText()));
       assert(await page.locator("#endSession").isVisible(), "End session is on the last questions");
-      assert.deepStrictEqual((await page.locator("[data-use]").allInnerTexts()).map(norm), ["Discover", "Map", "Squads", "Plan with Sidekick", "Profile"]);
-      assert.strictEqual(await page.getAttribute("#change", "maxlength"), "300");
+      const labels = (await page.locator(".likert.fq > p").allInnerTexts()).map(norm);
+      assert.deepStrictEqual(labels, ["Which voice would you keep?", "Overall, how easy or hard was planning with Sidekick?", "For deciding with your group, which would you lean toward?", "How comfortable were you sharing your budget and dealbreakers with Sidekick?"]);
+      assert(/A call:.*A form:/s.test(await page.locator(".fq-explain").innerText()), "explains a call and a form");
+      assert(/Please don't include names or contact details/.test(await page.locator(".fq-hint").innerText()));
       await page.click("[data-keep='2']");
       await page.click("[data-seq='6']");
-      assert(await page.locator("form[data-final] [type=submit]").isDisabled(), "Send waits for which part");
+      await page.fill("#planNow", "Usually the group chat, it drags on. Sidekick was quicker");
+      await page.click("[data-fq='lean'][data-n='2']");
+      await page.fill("#leanWhy", "Talking is faster");
+      assert(await page.locator("#finalNext").isDisabled(), "Next waits for every rating");
+      await page.click("[data-fq='comfort'][data-n='4']");
+      await layoutCheck(page, "last questions 1 of 2 at 375x667");
+      await shot(page, "study-final-1.png");
+      await page.click("#finalNext");
+      await page.waitForSelector("form[data-final='2']");
+      assert.strictEqual(norm(await page.locator(".final-t").innerText()), "You and the app");
+      // Back keeps screen 1's answers
+      await page.click("#finalBack");
+      await page.waitForSelector("form[data-final='1']");
+      assert.strictEqual(await page.inputValue("#planNow"), "Usually the group chat, it drags on. Sidekick was quicker");
+      assert.strictEqual(await page.getAttribute("[data-fq='comfort'][data-n='4']", "aria-pressed"), "true");
+      await page.click("#finalNext");
+      await page.waitForSelector("form[data-final='2']");
+      assert.deepStrictEqual((await page.locator("[data-use]").allInnerTexts()).map(norm), ["Discover", "Map", "Squads", "Plan with Sidekick", "Profile"]);
+      assert.strictEqual(await page.getAttribute("#change", "maxlength"), "300");
+      await page.click("[data-fq='fit'][data-n='4']");
+      await page.fill("#fitWhy", "Too many comedy shows");
       await page.click("[data-use='squads']");
+      await page.fill("#newTo", "Discover, but it needs neighbourhood guides");
+      assert(await page.locator("form[data-final] [type=submit]").isDisabled(), "Send waits for every rating");
+      await page.click("[data-fq='share'][data-n='3']");
+      await page.fill("#shareWhy", "Maybe, if friends are free");
       await page.fill("#change", "More late-night food places, $20 or less");
-      await layoutCheck(page, "the last questions at 375x667");
-      await shot(page, "study-final.png");
+      await layoutCheck(page, "last questions 2 of 2 at 375x667");
+      await shot(page, "study-final-2.png");
       await page.click("form[data-final] [type=submit]");
       await page.waitForSelector("#requestRemoval");
       const t = await record((t) => t.final);
       assert.strictEqual(t.final.use, "squads");
       assert(/late-night food/.test(t.final.change) && /\[amount\]/.test(t.final.change), t.final.change);
+      assert.deepStrictEqual([t.final.keep, t.final.seq, t.final.lean, t.final.comfort, t.final.fit, t.final.share], [2, 6, 2, 4, 4, 3]);
+      assert(/group chat/.test(t.final.planNow) && /faster/.test(t.final.leanWhy) && /comedy/.test(t.final.fitWhy) && /neighbourhood/.test(t.final.newTo) && /friends are free/.test(t.final.shareWhy));
+      assert.strictEqual(t.final.page, undefined, "the screen number isn't stored");
       assert.notStrictEqual(await page.evaluate(() => localStorage.getItem("sq2.user")), profile, "signed out of the study profile when finished");
     });
 
