@@ -372,8 +372,12 @@
     const card = app.querySelector(".pf");
     if (card && !reduced()) await settle(card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" }).finished, 300);
     await orbGrow("out");
-    if (document.referrer.startsWith(location.origin) && !/\/sk(\/|$|\?)/.test(new URL(document.referrer).pathname) && history.length > 1) history.back();
-    else { ss.set("sq2.screen", "discover"); location.href = "/"; }
+    // Straight back to the screen they were on in the app (the app keeps it in sq2.screen): no start-up loader, and
+    // never the opening question or the landing page
+    ss.set("sq2.quickboot", "1");
+    if (!ss.get("sq2.mode")) ss.set("sq2.mode", userId() ? "app" : "demo");
+    if (!ss.get("sq2.screen")) ss.set("sq2.screen", "discover");
+    location.href = "/";
   }
   window.addEventListener("pageshow", (e) => { if (e.persisted) { const o = document.getElementById("pfOrbX"); if (o) o.remove(); const c = app.querySelector(".pf"); if (c) c.getAnimations().forEach((a) => a.cancel()); } });
 
@@ -907,7 +911,8 @@
     const first = view.nights[0] || "";
     const card = document.querySelector(".pf-card.formsent");
     flow.step = "formsent";
-    const html = `${stepHead(3, "how").replace(/<div class="pf-prog"[\s\S]*$/, "")}
+    // The form is sent: nothing to go back to (Back would drop the form), so the head has only Done
+    const html = `<div class="pf-head"><span class="pf-sp" aria-hidden="true"></span><button class="pf-exit" id="pfExit">Done</button></div>
       <div class="pf-sent"><span class="pf-okc">${PF.bigcheck}</span><h1 class="pf-h" id="pfTitle" aria-live="polite">${done} of ${rows.length} answered</h1><p class="muted">${view.closed ? "The form has closed. Sidekick is picking with the answers it has." : "Sidekick picks when everyone's in."}</p><span class="row" style="gap:6px;flex-wrap:wrap;justify-content:center">${first ? `<span class="tag hot">For ${esc(first)}</span>` : ""}${view.deadline ? `<span class="tag hot" id="closesTag">${view.closed ? "Closed" : `Closes ${esc(closesLabel(view.deadline))}`}</span>` : ""}</span></div>
       <ul class="pf-ans" aria-label="Who's answered">${rows.map((x, i) => `<li><span class="av ${x.me ? "c0" : x.link && !x.answered ? "unk" : PF_COLOURS[i % PF_COLOURS.length]}" aria-hidden="true">${esc(x.me ? (view.me.name || "Y").charAt(0).toUpperCase() : x.name.charAt(0).toUpperCase())}</span><span class="grow">${esc(x.name)}${x.link ? ' <span class="small">(via link)</span>' : ""}</span><span class="tag ${x.answered ? "ok" : "pf-tn"}">${x.answered ? "Answered" : "Not yet"}</span></li>`).join("")}</ul>
       <div class="pf-acts2">${waiting.length ? `<button class="btn sm pf-v" id="pfNudge">Nudge ${esc(waiting.length === 1 ? waiting[0].name : `${waiting.length} people`)}</button>` : ""}<button class="btn out sm" id="pfPickNow" ${done >= 2 ? "" : "disabled"}>Pick now with ${done}</button></div>

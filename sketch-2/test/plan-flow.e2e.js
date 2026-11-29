@@ -365,9 +365,17 @@ async function until(fn, ms, what) {
       await toHow(page);
       await page.click("#pfStart");
       await page.waitForSelector(".formsent");
-      await page.click(".formsent [data-pfback]");
-      assert.strictEqual(await title(), "How do you want to decide?", "Form sent goes back to step 3");
-      assert(/\/sk$/.test(page.url()));
+      // Form sent: no back (the form is out), and Done goes straight into the app: no loader, no opening question, no landing
+      assert.strictEqual(await page.locator(".formsent [data-pfback]").count(), 0, "no back on Form sent");
+      assert.strictEqual((await page.textContent("#pfExit")).trim(), "Done");
+      await page.evaluate(() => sessionStorage.setItem("sq2.screen", "parties"));
+      await page.click("#pfExit");
+      await page.waitForURL(`${base}/`, { timeout: 5000 });
+      assert.strictEqual(await page.locator("#exitSheet").count(), 0, "no Leave planning? sheet");
+      assert(await page.evaluate(() => document.documentElement.classList.contains("quickboot")), "no start-up loader");
+      await page.waitForFunction(() => window.SQ && SQ.u && SQ.u.screen, null, { timeout: 8000 });
+      await page.waitForTimeout(500);
+      assert.strictEqual(await page.evaluate(() => SQ.u.screen), "squads", "back on the screen they came from, not the opening question or landing");
       await ctx.close();
     });
 
