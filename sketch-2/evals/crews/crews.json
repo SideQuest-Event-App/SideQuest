@@ -1,0 +1,137 @@
+{
+  "about": "Taylor's crew evals. Each crew is translated into the answers SideQuest's Sidekick actually collects: budget (20, 30, 50 or any; the crew's budget is its lowest answer), a starting station (union, finch, kennedy, kipling), vibes (music, comedy, games, dance, arts, food, drinks, karaoke, outdoors, markets), wants in their own words, and when each person is free: a weekday mapped to times of day (early = 11 AM to 5 PM, evening = 5 to 8 PM, late = 8 PM on). \"all\" means free every candidate night at any time. Real dates are worked out at run time: each weekday becomes its next date at least one day away.",
+  "crews": [
+    {
+      "id": "C1", "type": "Chaos Crew", "expect": "no-overlap",
+      "note": "As defined: Maya is only free Sunday afternoon and Dev only Wednesday night and Friday after 9, so there is no time that works for everyone. Jordan often cancels last minute; nothing in the app models that, so it isn't tested.",
+      "nights": ["wed", "fri", "sun"],
+      "people": [
+        { "name": "Maya", "vibe": ["music", "comedy"], "budget": "20", "origin": "union", "free": { "sun": ["early"] } },
+        { "name": "Dev", "vibe": ["games", "markets"], "want": ["food market"], "budget": "20", "origin": "union", "free": { "wed": ["evening", "late"], "fri": ["late"] } },
+        { "name": "Sam", "vibe": ["arts"], "budget": "30", "origin": "union", "free": "all" },
+        { "name": "Jordan", "vibe": ["games", "dance", "music"], "budget": "50", "origin": "union", "free": "all" }
+      ]
+    },
+    {
+      "id": "C2", "type": "Chaos Crew", "expect": "no-overlap",
+      "note": "As defined: Priya is only free Saturday (morning, mapped to afternoon, the earliest the app has) and Leo only Tuesday evening, so there is no shared time.",
+      "nights": ["tue", "sat"],
+      "people": [
+        { "name": "Priya", "vibe": ["dance", "arts"], "want": ["craft night"], "budget": "20", "origin": "union", "free": { "sat": ["early"] } },
+        { "name": "Leo", "vibe": ["outdoors"], "want": ["running club"], "budget": "20", "origin": "union", "free": { "tue": ["evening"] } },
+        { "name": "Chris", "vibe": ["music", "arts"], "want": ["experimental music"], "budget": "30", "origin": "union", "free": "all" },
+        { "name": "Aisha", "vibe": ["games", "karaoke"], "budget": "50", "origin": "union", "free": "all" }
+      ]
+    },
+    {
+      "id": "C3", "type": "Chaos Crew", "expect": "no-overlap",
+      "note": "No overlap on purpose. The doc said weekday mornings, which the app can't express, so two people are free Wednesday afternoon only and two Saturday after 8 only.",
+      "nights": ["wed", "sat"],
+      "people": [
+        { "name": "Ana", "vibe": ["music"], "budget": "20", "origin": "union", "free": { "wed": ["early"] } },
+        { "name": "Ben", "vibe": ["comedy"], "budget": "20", "origin": "union", "free": { "wed": ["early"] } },
+        { "name": "Cleo", "vibe": ["games"], "budget": "20", "origin": "union", "free": { "sat": ["late"] } },
+        { "name": "Dan", "vibe": ["arts"], "budget": "20", "origin": "union", "free": { "sat": ["late"] } }
+      ]
+    },
+    {
+      "id": "C4", "type": "Chaos Crew", "expect": "window",
+      "note": "Added for the 'finds the real window' rule: the same tastes as C1, but exactly one time works for everyone, Friday after 8. Dev is also free Saturday afternoon, which the app can't tie to Saturday only (it stores nights and times separately).",
+      "nights": ["thu", "fri", "sat"],
+      "people": [
+        { "name": "Maya", "vibe": ["music", "comedy"], "budget": "20", "origin": "union", "free": { "fri": ["late"] } },
+        { "name": "Dev", "vibe": ["games", "markets"], "want": ["food market"], "budget": "20", "origin": "union", "free": { "fri": ["late"], "sat": ["early"] } },
+        { "name": "Sam", "vibe": ["arts"], "budget": "30", "origin": "union", "free": "all" },
+        { "name": "Jordan", "vibe": ["games", "dance", "music"], "budget": "50", "origin": "union", "free": "all" }
+      ]
+    },
+    {
+      "id": "K1", "type": "The Club", "expect": "club",
+      "note": "A rec volleyball team of 12. Alex, Noor and Tyler are the core organizers. The app has no idea of core members, so the core rules test something it doesn't know about. Bea's $10 budget becomes Under $20, which caps the whole crew.",
+      "nights": ["thu", "sat"],
+      "core": ["Alex", "Noor", "Tyler"],
+      "people": [
+        { "name": "Alex", "vibe": ["drinks"], "want": ["sports bar"], "budget": "50", "origin": "union", "free": { "thu": ["evening", "late"], "sat": ["evening", "late"] } },
+        { "name": "Noor", "vibe": ["outdoors"], "want": ["beach"], "budget": "50", "origin": "union", "free": { "thu": ["evening", "late"], "sat": ["evening", "late"] } },
+        { "name": "Tyler", "vibe": ["music"], "budget": "30", "origin": "union", "free": { "thu": ["evening", "late"], "sat": ["evening", "late"] } },
+        { "name": "Bea", "vibe": ["games"], "budget": "20", "origin": "union", "free": { "sat": ["evening", "late"] } },
+        { "name": "Cam", "vibe": ["arts"], "want": ["museum"], "budget": "30", "origin": "finch", "free": { "sat": ["early", "evening"] } },
+        { "name": "Dee", "vibe": ["dance"], "want": ["nightclub"], "budget": "50", "origin": "union", "free": { "sat": ["late"] } },
+        { "name": "Eli", "vibe": ["food"], "want": ["quiet cafe"], "budget": "20", "origin": "kipling", "free": { "sat": ["early", "evening"] } },
+        { "name": "Fay", "vibe": ["comedy"], "budget": "30", "origin": "union", "free": { "thu": ["late"], "sat": ["late"] } },
+        { "name": "Gus", "vibe": ["outdoors"], "want": ["hiking"], "budget": "20", "origin": "kennedy", "free": { "sat": ["early"] } },
+        { "name": "Hana", "vibe": ["food", "markets"], "want": ["food festival"], "budget": "50", "origin": "union", "free": { "sat": ["early", "evening", "late"] } },
+        { "name": "Ivan", "vibe": ["arts"], "want": ["art show"], "budget": "30", "origin": "union", "free": { "sat": ["evening", "late"] } },
+        { "name": "Jo", "vibe": ["karaoke"], "budget": "any", "origin": "union", "free": { "sat": ["late"] } }
+      ]
+    },
+    {
+      "id": "K1b", "type": "The Club", "expect": "club",
+      "note": "The same team, but only the 3 core organizers and 3 others answer (half the crew, the app's minimum before it treats an answer as the group's). Tests that a plan doesn't need all 12.",
+      "nights": ["thu", "sat"],
+      "core": ["Alex", "Noor", "Tyler"],
+      "answering": ["Alex", "Noor", "Tyler", "Bea", "Fay", "Ivan"],
+      "sameAs": "K1"
+    },
+    {
+      "id": "K2", "type": "The Club", "expect": "club",
+      "note": "A university film club of 12, with 4 core members.",
+      "nights": ["wed", "fri", "sat"],
+      "core": ["Lena", "Omar", "Pia", "Quinn"],
+      "people": [
+        { "name": "Lena", "vibe": ["arts"], "want": ["indie film"], "budget": "30", "origin": "union", "free": { "fri": ["evening", "late"], "sat": ["evening", "late"] } },
+        { "name": "Omar", "vibe": ["arts"], "want": ["gallery opening"], "budget": "30", "origin": "union", "free": { "fri": ["evening", "late"], "sat": ["evening", "late"] } },
+        { "name": "Pia", "vibe": ["dance"], "want": ["queer party"], "budget": "50", "origin": "union", "free": { "fri": ["evening", "late"], "sat": ["evening", "late"] } },
+        { "name": "Quinn", "want": ["poetry reading"], "budget": "50", "origin": "union", "free": { "fri": ["evening", "late"], "sat": ["evening", "late"] } },
+        { "name": "Rae", "want": ["sports"], "budget": "20", "origin": "finch", "free": { "sat": ["early", "evening"] } },
+        { "name": "Sol", "vibe": ["games"], "budget": "30", "origin": "union", "free": { "sat": ["evening", "late"] } },
+        { "name": "Tia", "vibe": ["music"], "want": ["concert"], "budget": "50", "origin": "union", "free": { "sat": ["evening", "late"] } },
+        { "name": "Uma", "vibe": ["outdoors"], "budget": "20", "origin": "kennedy", "free": { "sat": ["early"] } },
+        { "name": "Vic", "vibe": ["games"], "budget": "30", "origin": "union", "free": { "wed": ["evening"], "sat": ["evening", "late"] } },
+        { "name": "Wes", "vibe": ["music"], "budget": "50", "origin": "union", "free": "all" },
+        { "name": "Xan", "vibe": ["outdoors"], "budget": "20", "origin": "kipling", "free": { "sat": ["early", "evening"] } },
+        { "name": "Yuki", "vibe": ["music"], "budget": "30", "origin": "union", "free": { "wed": ["evening"], "fri": ["evening"] } }
+      ]
+    },
+    {
+      "id": "L1", "type": "Long Distance Three", "expect": "normal",
+      "note": "Rowan and Kit live together in the west end (Union is the nearest of the app's 4 stations); Sasha lives in Scarborough (Kennedy). Rotating who gets the easier trip needs past events, so it's parked; this run records each person's trip so the spread can be read.",
+      "nights": ["thu", "fri", "sat"],
+      "people": [
+        { "name": "Rowan", "vibe": ["music"], "want": ["jazz", "wine bar"], "budget": "50", "origin": "union", "free": { "thu": ["evening", "late"], "fri": ["evening", "late"], "sat": ["early", "evening", "late"] } },
+        { "name": "Kit", "vibe": ["drinks"], "want": ["small theatre"], "budget": "50", "origin": "union", "free": { "thu": ["evening", "late"], "fri": ["evening", "late"], "sat": ["early", "evening", "late"] } },
+        { "name": "Sasha", "vibe": ["music", "drinks"], "want": ["jazz"], "budget": "50", "origin": "kennedy", "free": { "thu": ["evening", "late"], "fri": ["evening", "late"], "sat": ["early", "evening", "late"] } }
+      ]
+    },
+    {
+      "id": "L2", "type": "Long Distance Three", "expect": "parked",
+      "note": "Date night request: tier two. The app has no way for a request to say it's a date, so this crew isn't run yet."
+    },
+    {
+      "id": "Q1", "type": "The Connoisseurs", "expect": "normal", "graded": true,
+      "note": "Six friends who know nightlife. The code checks the six rules; whether each pick is actually worth going to goes on the grading sheet for a person to mark.",
+      "nights": ["fri", "sat"],
+      "people": [
+        { "name": "Nico", "vibe": ["dance"], "want": ["techno"], "budget": "30", "origin": "union", "free": { "fri": ["late"], "sat": ["late"] } },
+        { "name": "Ola", "vibe": ["dance"], "want": ["house music"], "budget": "30", "origin": "union", "free": { "fri": ["late"], "sat": ["late"] } },
+        { "name": "Remy", "want": ["queer party"], "budget": "50", "origin": "union", "free": { "fri": ["late"], "sat": ["late"] } },
+        { "name": "Suki", "want": ["warehouse party"], "budget": "50", "origin": "union", "free": { "fri": ["late"], "sat": ["late"] } },
+        { "name": "Theo", "vibe": ["dance"], "budget": "any", "origin": "kipling", "free": { "fri": ["late"], "sat": ["late"] } },
+        { "name": "Val", "vibe": ["music"], "want": ["DJ"], "budget": "any", "origin": "union", "free": { "fri": ["late"], "sat": ["late"] } }
+      ]
+    },
+    {
+      "id": "Q2", "type": "The Connoisseurs", "expect": "normal", "graded": true,
+      "note": "Six friends into gallery openings, listening bars and avant-garde performance.",
+      "nights": ["thu", "fri", "sat"],
+      "people": [
+        { "name": "Ada", "vibe": ["arts"], "want": ["gallery opening"], "budget": "20", "origin": "union", "free": { "thu": ["evening", "late"], "fri": ["evening", "late"], "sat": ["evening", "late"] } },
+        { "name": "Bo", "vibe": ["music"], "want": ["listening bar"], "budget": "30", "origin": "union", "free": { "thu": ["evening", "late"], "fri": ["evening", "late"], "sat": ["evening", "late"] } },
+        { "name": "Cyd", "want": ["avant-garde performance"], "budget": "30", "origin": "union", "free": { "thu": ["evening", "late"], "fri": ["evening", "late"], "sat": ["evening", "late"] } },
+        { "name": "Dov", "vibe": ["arts"], "budget": "50", "origin": "finch", "free": { "thu": ["evening", "late"], "fri": ["evening", "late"], "sat": ["evening", "late"] } },
+        { "name": "Eve", "vibe": ["music"], "budget": "50", "origin": "union", "free": { "thu": ["evening", "late"], "fri": ["evening", "late"], "sat": ["evening", "late"] } },
+        { "name": "Fen", "vibe": ["arts"], "want": ["experimental"], "budget": "50", "origin": "union", "free": { "thu": ["evening", "late"], "fri": ["evening", "late"], "sat": ["evening", "late"] } }
+      ]
+    }
+  ]
+}

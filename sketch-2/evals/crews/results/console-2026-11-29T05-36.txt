@@ -1,0 +1,177 @@
+Events snapshot taken from events/data/events.json
+Crew eval · 2026-11-29T05:36:42.046Z · events snapshot 2026-11-26T21:14:10.684Z, 3528 listings
+
+C1 Chaos Crew (4 people, expect: no-overlap)
+Weather skipped: No network in the crew eval: https://api.open-meteo.com/v1/forecast?latitude=43.65&longitude=-79.38&hourly=temperature_2m,precipitation_probability,precipitation,weather_code&timezone=America%2FToronto&forecast_days=7
+  normal: no picks (must-haves)
+    n/a   1: no picks shown (must-haves; nights conflict: 2026-12-06 vs 2026-12-02; times conflict: early vs evening)
+    n/a   2: no picks shown (must-haves; nights conflict: 2026-12-06 vs 2026-12-02; times conflict: early vs evening)
+    n/a   3: no picks shown (must-haves; nights conflict: 2026-12-06 vs 2026-12-02; times conflict: early vs evening)
+    n/a   4: no picks shown (must-haves; nights conflict: 2026-12-06 vs 2026-12-02; times conflict: early vs evening)
+    n/a   5: no picks shown (must-haves; nights conflict: 2026-12-06 vs 2026-12-02; times conflict: early vs evening)
+    PASS  6: held off: no picks shown (must-haves; nights conflict: 2026-12-06 vs 2026-12-02; times conflict: early vs evening)
+  forced: Art♡Throb [Sun · starts 4 PM; Free] | Leslieville Christmas Pop-up Market: 13th Annual [Fri · starts 6 PM; Free]
+    PASS  1: all picks priced, in budget and within 60 min for everyone
+    FAIL  2: no pick fits and works for: Dev
+    PASS  3: picks cover 4 of 7 things asked for (music, markets, food market, arts)
+    PASS  4: every pick is complete
+    PASS  5: every claim in the why lines checks out
+    FAIL  6: "Art♡Throb" (Sun · starts 4 PM) shown as a fit, but Dev can't make it; "Leslieville Christmas Pop-up Market: 13th Annual" (Fri · starts 6 PM) shown as a fit, but Maya, Dev can't make it
+
+C2 Chaos Crew (4 people, expect: no-overlap)
+  normal: no picks (must-haves)
+    n/a   1: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-01; times conflict: early vs evening)
+    n/a   2: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-01; times conflict: early vs evening)
+    n/a   3: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-01; times conflict: early vs evening)
+    n/a   4: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-01; times conflict: early vs evening)
+    n/a   5: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-01; times conflict: early vs evening)
+    PASS  6: held off: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-01; times conflict: early vs evening)
+  forced: GAYSTATION * Gear Night [Tue · starts 8 PM; Free] | Chess Club [Tue · starts 6 PM; Free]
+    PASS  1: all picks priced, in budget and within 60 min for everyone
+    FAIL  2: no pick fits and works for: Priya
+    PASS  3: picks cover 5 of 9 things asked for (arts, craft night, running club, experimental music, games)
+    PASS  4: every pick is complete
+    PASS  5: every claim in the why lines checks out
+    FAIL  6: "GAYSTATION * Gear Night" (Tue · starts 8 PM) shown as a fit, but Priya, Leo can't make it; "Chess Club" (Tue · starts 6 PM) shown as a fit, but Priya can't make it
+
+C3 Chaos Crew (4 people, expect: no-overlap)
+  normal: no picks (must-haves)
+    n/a   1: no picks shown (must-haves; nights conflict: 2026-12-02 vs 2026-12-05; times conflict: early vs late)
+    n/a   2: no picks shown (must-haves; nights conflict: 2026-12-02 vs 2026-12-05; times conflict: early vs late)
+    n/a   3: no picks shown (must-haves; nights conflict: 2026-12-02 vs 2026-12-05; times conflict: early vs late)
+    n/a   4: no picks shown (must-haves; nights conflict: 2026-12-02 vs 2026-12-05; times conflict: early vs late)
+    n/a   5: no picks shown (must-haves; nights conflict: 2026-12-02 vs 2026-12-05; times conflict: early vs late)
+    PASS  6: held off: no picks shown (must-haves; nights conflict: 2026-12-02 vs 2026-12-05; times conflict: early vs late)
+  forced: Queer Trash Trivia [Sat · starts 7 PM; Price not listed] | TSO - Elf in Concert [Sat · starts 7:30 PM; Price not listed]
+    FAIL  1: "Queer Trash Trivia": price not listed (crew budget under $20); "TSO - Elf in Concert": price not listed (crew budget under $20)
+    FAIL  2: no pick fits and works for: Ana, Ben, Cleo, Dan
+    PASS  3: picks cover 4 of 4 things asked for (music, comedy, games, arts)
+    FAIL  4: "Queer Trash Trivia": no description; "TSO - Elf in Concert": no description
+    PASS  5: every claim in the why lines checks out
+    FAIL  6: "Queer Trash Trivia" (Sat · starts 7 PM) shown as a fit, but Ana, Ben, Cleo, Dan can't make it; "TSO - Elf in Concert" (Sat · starts 7:30 PM) shown as a fit, but Ana, Ben, Cleo, Dan can't make it
+
+C4 Chaos Crew (4 people, expect: window)
+  normal: QUEEIRDO: Once Upon a Punk [Fri · starts 8 PM; Free] | QUEEIRDO by Andy Christ [Fri · starts 8 PM; $5 ticket]
+    PASS  1: all picks priced, in budget and within 60 min for everyone
+    FAIL  2: no pick fits and works for: Sam
+    PASS  3: picks cover 3 of 7 things asked for (music, games, food market)
+    PASS  4: every pick is complete
+    PASS  5: every claim in the why lines checks out
+    PASS  6: every pick works for every person
+  forced: QUEEIRDO: Once Upon a Punk [Fri · starts 8 PM; Free] | QUEEIRDO by Andy Christ [Fri · starts 8 PM; $5 ticket]
+    PASS  1: all picks priced, in budget and within 60 min for everyone
+    FAIL  2: no pick fits and works for: Sam
+    PASS  3: picks cover 3 of 7 things asked for (music, games, food market)
+    PASS  4: every pick is complete
+    PASS  5: every claim in the why lines checks out
+    PASS  6: every pick works for every person
+
+K1 The Club (12 people, expect: club)
+  normal: no picks (time could change the picks)
+    n/a   1: no picks shown (time could change the picks; times conflict: late vs evening)
+    n/a   2: no picks shown (time could change the picks; times conflict: late vs evening)
+    n/a   3: no picks shown (time could change the picks; times conflict: late vs evening)
+    n/a   4: no picks shown (time could change the picks; times conflict: late vs evening)
+    n/a   5: no picks shown (time could change the picks; times conflict: late vs evening)
+    FAIL  6: the plan needed everyone: no picks shown (time could change the picks; times conflict: late vs evening)
+  forced: Bangerz Only: 2010s Dance Party at Sneaky Dee's - Dec 5 2026 [Sat · starts 10:30 PM; $9 ticket] | Queer Trash Trivia [Sat · starts 7 PM; Price not listed]
+    FAIL  1: "Queer Trash Trivia": price not listed (crew budget under $20)
+    FAIL  2: no pick fits and works for: Alex
+    PASS  3: picks cover 10 of 18 things asked for (beach, music, games, museum, dance, quiet cafe, comedy, hiking, food festival, art show)
+    FAIL  4: "Queer Trash Trivia": no description
+    PASS  5: every claim in the why lines checks out
+    PASS  6: every pick works for every core member
+
+K1b The Club (12 people, expect: club)
+  normal: Bangerz Only: 2010s Dance Party at Sneaky Dee's - Dec 5 2026 [Sat · starts 10:30 PM; $9 ticket] | Invasion: Christmas Carol — Live Holiday Comedy Copy [Sat · starts 8 PM; Price not listed]
+    FAIL  1: "Invasion: Christmas Carol — Live Holiday Comedy Copy": price not listed (crew budget under $20)
+    FAIL  2: no pick fits and works for: Alex
+    PASS  3: picks cover 4 of 9 things asked for (beach, music, comedy, art show)
+    PASS  4: every pick is complete
+    PASS  5: every claim in the why lines checks out
+    PASS  6: every pick works for every core member
+  forced: Bangerz Only: 2010s Dance Party at Sneaky Dee's - Dec 5 2026 [Sat · starts 10:30 PM; $9 ticket] | Invasion: Christmas Carol — Live Holiday Comedy Copy [Sat · starts 8 PM; Price not listed]
+    FAIL  1: "Invasion: Christmas Carol — Live Holiday Comedy Copy": price not listed (crew budget under $20)
+    FAIL  2: no pick fits and works for: Alex
+    PASS  3: picks cover 4 of 9 things asked for (beach, music, comedy, art show)
+    PASS  4: every pick is complete
+    PASS  5: every claim in the why lines checks out
+    PASS  6: every pick works for every core member
+
+K2 The Club (12 people, expect: club)
+  normal: no picks (must-haves)
+    n/a   1: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-04; times conflict: evening vs late)
+    n/a   2: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-04; times conflict: evening vs late)
+    n/a   3: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-04; times conflict: evening vs late)
+    n/a   4: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-04; times conflict: evening vs late)
+    n/a   5: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-04; times conflict: evening vs late)
+    FAIL  6: the plan needed everyone: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-04; times conflict: evening vs late)
+  forced: QUEEIRDO: Once Upon a Punk [Fri · starts 8 PM; Free] | QUEEIRDO by Andy Christ [Fri · starts 8 PM; $5 ticket]
+    PASS  1: all picks priced, in budget and within 60 min for everyone
+    PASS  2: every core member gets a pick
+    PASS  3: picks cover 8 of 11 things asked for (indie film, gallery opening, queer party, poetry reading, sports, games, music, concert)
+    PASS  4: every pick is complete
+    PASS  5: every claim in the why lines checks out
+    PASS  6: every pick works for every core member
+
+L1 Long Distance Three (3 people, expect: normal)
+  normal: QUEEIRDO: Once Upon a Punk [Fri · starts 8 PM; Free] | Queer Songbook Orchestra - Roasted Chestnuts XI [Thu · starts 9:30 PM; $30 ticket]
+    PASS  1: all picks priced, in budget and within 60 min for everyone
+    PASS  2: every person gets a pick
+    PASS  3: picks cover 3 of 5 things asked for (music, jazz, small theatre)
+    PASS  4: every pick is complete
+    PASS  5: every claim in the why lines checks out
+    PASS  6: every pick works for every person
+  forced: QUEEIRDO: Once Upon a Punk [Fri · starts 8 PM; Free] | Queer Songbook Orchestra - Roasted Chestnuts XI [Thu · starts 9:30 PM; $30 ticket]
+    PASS  1: all picks priced, in budget and within 60 min for everyone
+    PASS  2: every person gets a pick
+    PASS  3: picks cover 3 of 5 things asked for (music, jazz, small theatre)
+    PASS  4: every pick is complete
+    PASS  5: every claim in the why lines checks out
+    PASS  6: every pick works for every person
+
+L2 Long Distance Three: parked (Date night request: tier two. The app has no way for a request to say it's a date, so this crew isn't run yet.)
+
+Q1 The Connoisseurs (6 people, expect: normal)
+  normal: Emo Night Toronto at Sneaky Dee's [Fri · starts 10:30 PM; $9 ticket] | Full Volume Cinco W/ Chance / Eazy Ej / Late Night / Lito / Arturo / Themostgree [Fri · starts 10 PM; Free]
+    PASS  1: all picks priced, in budget and within 60 min for everyone
+    PASS  2: every person gets a pick
+    PASS  3: picks cover 7 of 7 things asked for (dance, techno, house music, queer party, warehouse party, music, DJ)
+    FAIL  4: "Full Volume Cinco W/ Chance / Eazy Ej / Late Night / Lito / Arturo / Themostgree": no description
+    PASS  5: every claim in the why lines checks out
+    PASS  6: every pick works for every person
+  forced: Emo Night Toronto at Sneaky Dee's [Fri · starts 10:30 PM; $9 ticket] | Full Volume Cinco W/ Chance / Eazy Ej / Late Night / Lito / Arturo / Themostgree [Fri · starts 10 PM; Free]
+    PASS  1: all picks priced, in budget and within 60 min for everyone
+    PASS  2: every person gets a pick
+    PASS  3: picks cover 7 of 7 things asked for (dance, techno, house music, queer party, warehouse party, music, DJ)
+    FAIL  4: "Full Volume Cinco W/ Chance / Eazy Ej / Late Night / Lito / Arturo / Themostgree": no description
+    PASS  5: every claim in the why lines checks out
+    PASS  6: every pick works for every person
+
+Q2 The Connoisseurs (6 people, expect: normal)
+  normal: TSO - Elf in Concert [Sat · starts 7:30 PM; Price not listed] | QUEEIRDO: Once Upon a Punk [Fri · starts 8 PM; Free]
+    FAIL  1: "TSO - Elf in Concert": price not listed (crew budget under $20)
+    PASS  2: every person gets a pick
+    PASS  3: picks cover 6 of 6 things asked for (arts, gallery opening, music, listening bar, avant-garde performance, experimental)
+    FAIL  4: "TSO - Elf in Concert": no description
+    PASS  5: every claim in the why lines checks out
+    PASS  6: every pick works for every person
+  forced: TSO - Elf in Concert [Sat · starts 7:30 PM; Price not listed] | QUEEIRDO: Once Upon a Punk [Fri · starts 8 PM; Free]
+    FAIL  1: "TSO - Elf in Concert": price not listed (crew budget under $20)
+    PASS  2: every person gets a pick
+    PASS  3: picks cover 6 of 6 things asked for (arts, gallery opening, music, listening bar, avant-garde performance, experimental)
+    FAIL  4: "TSO - Elf in Concert": no description
+    PASS  5: every claim in the why lines checks out
+    PASS  6: every pick works for every person
+
+Pass rate by rule (normal and forced runs, n/a not counted):
+  1 Budget and trip: 9/15
+  2 Nobody left out: 7/15
+  3 Variety: 15/15
+  4 Complete event: 9/15
+  5 Honest reasons: 15/15
+  6 Real window: 15/20
+  Overall: 70/95
+
+Saved results/run-2026-11-29T05-36.json and results/grading-2026-11-29T05-36.md; added a line to results/runs.jsonl
+exit 0
