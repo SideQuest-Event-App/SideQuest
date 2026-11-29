@@ -19,8 +19,8 @@ The test used that same check, so it couldn't catch the problem. Graded fairly, 
 - Events with no price or no description show up lower, but still appear if nothing else fits.
 
 **3. Two things to decide together.**
-- How much of the group needs to be free? The prototype uses two-thirds. "Everyone" (today's rule) means big groups
-  often get nothing.
+- How much of the group needs to be free? There are four directions, from "everyone" (today's rule, where big groups
+  often get nothing) to letting the group talk it over and vote. See "Possible directions" below.
 - Should we test the AI version too? The test runs with AI off, so it isn't testing exactly what users see. Testing
   with AI costs a little each run.
 
@@ -70,14 +70,69 @@ The test used that same check, so it couldn't catch the problem. Graded fairly, 
    |---|---|---|---|---|
    | Everyone (today) | holds off | holds off | no picks | 74/95 |
    | Two-thirds (prototype) | picks, labeled | holds off | picks, labeled | 91/115 |
+   | Three-quarters | picks, labeled | holds off | picks, labeled | 91/115 |
    | Half | picks, labeled | picks, labeled | picks, labeled | 96/120 |
 
    The prototype uses two-thirds: a real majority goes ahead and is honest about who's out, and an even split still
    surfaces the clash. Taylor's run counted "held off" as a pass for C1–C3; with this rule C1 and C2 go ahead instead.
+   Two-thirds and three-quarters give the same results on today's crews, because every test crew is exactly 3 of 4 or
+   9 of 12 free. They differ on other group sizes (see "Possible directions").
 2. **Should the eval test the AI path?** The eval runs with AI off, so before this change the final two picks came from
    a keyword-overlap fallback, not the engine and not what the live app uses with a key. The prototype makes no-AI use
    the engine's order. The AI path (live app) is still untested: it would need an API key, costs a little per run, and
    gives slightly different answers each time (run it several times and compare pass rates).
+
+## Possible directions for "how many people need to be free"
+
+Whichever we choose, a pick that misses someone says so on the card ("Not free then: Maya").
+
+**A. Everyone has to be free (today's rule).** Safest, but one person can block the whole group. The Club (12 people)
+gets no picks at all.
+
+**B. Two-thirds of the group.** Goes ahead more often. A group of 3 still gets a plan if 1 person is busy.
+
+**C. Three-quarters of the group.** Stricter: small groups still need everyone, and only bigger groups get the
+exception. How many must be free before the app goes ahead:
+
+| Group size | 3 | 4 | 5 | 6 | 7 | 8 | 10 | 12 |
+|---|---|---|---|---|---|---|---|---|
+| Two-thirds | 2 | 3 | 4 | 4 | 5 | 6 | 7 | 8 |
+| Three-quarters | **3** | 3 | 4 | **5** | **6** | 6 | **8** | **9** |
+
+In code it's one line either way: `const MAJORITY = 2 / 3;` (or `3 / 4`) in `lib/sidekick/plan.js`. Today's test
+crews can't tell the two apart; a few crews where they differ (2 of 3 free, 4 of 6 free) would show it.
+
+**D. Let the group decide.** No fixed number. When someone can't make it, the group gets three options: go ahead
+without them, move to another night (the app suggests the next night that works for the most people), or cancel.
+- **Talk first, then vote.** On a call, Sidekick raises it and steps back ("Maya can't do Friday. Talk it over, and
+  tell me when you've decided"), and anyone can call the vote. After a call, the notification offers "Start a quick
+  call" or a link to share to the group chat. Most votes wins; on a tie, the planner decides.
+- **The person who can't come** can join the discussion and gets told the outcome ("The crew moved it to Saturday.
+  Can you make that?"). It never says why they can't come.
+- **When the vote closes depends on money:** 48 hours before a paid event (or one with no price listed, 55% of our
+  events), 24 hours before a free one, so nobody loses ticket money on a last-minute change. If nobody votes, the
+  plan stays as it is.
+- **Nudges:** the first one 6 hours after it comes up (quiet hours, 11pm to 9am by default, push it to the morning),
+  at most one reminder a day around 6pm and at most two, a "last call" 6 hours before the vote closes, and "decide
+  now" when there's under 12 hours left. A simulation of events 1 to 14 days out found no nudge landing in quiet
+  hours, after the event, or before the problem came up.
+
+| When it comes up | Paid event (vote closes 48h before) | Free event (vote closes 24h before) |
+|---|---|---|
+| 2 weeks out | Next-morning nudge, 2 reminders, last call, deadline | Same |
+| 1 week out | Next-morning nudge, 1 reminder, last call, deadline | Next-morning nudge, 2 reminders, last call, deadline |
+| 4 days out | Next-morning nudge, last call, deadline | Next-morning nudge, 1 reminder, last call, deadline |
+| 3 days out | Last call, deadline (the nudges would overlap) | Next-morning nudge, last call, deadline |
+| 2 days or less | "Decide now", then last call 3 hours later | 2 days: last call, deadline. 1 day: "decide now" |
+
+D is the biggest to build. On a call it reuses the app's existing voting; after a call it needs the chosen plan saved
+with the crew (calls only live in memory today), an "I can't make it" button, a voting screen and timed reminders.
+D can also sit on top of B or C: the number decides when the app goes ahead on its own, and the group votes when
+someone's left out. To check it works once built: how many decisions happen before the vote closes, and how many
+paid plans change in the last 48 hours (the goal is almost none).
+
+**Open questions for D:** Does the person who can't come get a vote, or only a say? Is 48 hours right for tickets
+that can't be refunded at all? Should "move it" only suggest nights at least 48 hours away?
 
 ## What's still failing, and why
 
