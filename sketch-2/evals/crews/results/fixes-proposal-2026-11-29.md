@@ -110,8 +110,10 @@ without them, move to another night (the app suggests the next night that works 
 - **The person who can't come** can join the discussion and gets told the outcome ("The crew moved it to Saturday.
   Can you make that?"). It never says why they can't come.
 - **When the vote closes depends on money:** 48 hours before a paid event (or one with no price listed, 55% of our
-  events), 24 hours before a free one, so nobody loses ticket money on a last-minute change. If nobody votes, the
-  plan stays as it is.
+  events), 24 hours before a free one, so nobody loses ticket money on a last-minute change.
+- **If nobody votes, the planner decides.** When the vote closes with no votes, the planner is notified and makes the
+  call: they choose go ahead, move or cancel in the app (so the plan updates), and "Share to group chat" sends the
+  decision with the message already written. If the planner hasn't decided 12 hours later, the plan stays as it is.
 - **Nudges:** the first one 6 hours after it comes up (quiet hours, 11pm to 9am by default, push it to the morning),
   at most one reminder a day around 6pm and at most two, a "last call" 6 hours before the vote closes, and "decide
   now" when there's under 12 hours left. A simulation of events 1 to 14 days out found no nudge landing in quiet
