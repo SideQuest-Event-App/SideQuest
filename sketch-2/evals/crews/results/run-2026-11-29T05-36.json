@@ -1,0 +1,1316 @@
+{
+  "at": "2026-11-29T05:36:42.046Z",
+  "snapshotAt": "2026-11-26T21:14:10.684Z",
+  "listings": 3528,
+  "tally": {
+    "1": [
+      9,
+      6
+    ],
+    "2": [
+      7,
+      8
+    ],
+    "3": [
+      15,
+      0
+    ],
+    "4": [
+      9,
+      6
+    ],
+    "5": [
+      15,
+      0
+    ],
+    "6": [
+      15,
+      5
+    ]
+  },
+  "crews": [
+    {
+      "id": "C1",
+      "type": "Chaos Crew",
+      "expect": "no-overlap",
+      "mode": "normal",
+      "nights": [
+        "2026-12-02",
+        "2026-12-04",
+        "2026-12-06"
+      ],
+      "held": {
+        "ready": false,
+        "reason": "must-haves",
+        "pool": 214,
+        "nightConflict": [
+          "2026-12-06",
+          "2026-12-02"
+        ],
+        "timeConflict": [
+          "early",
+          "evening"
+        ],
+        "budget": 20
+      },
+      "picks": [],
+      "rules": {
+        "1": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-06 vs 2026-12-02; times conflict: early vs evening)"
+        },
+        "2": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-06 vs 2026-12-02; times conflict: early vs evening)"
+        },
+        "3": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-06 vs 2026-12-02; times conflict: early vs evening)"
+        },
+        "4": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-06 vs 2026-12-02; times conflict: early vs evening)"
+        },
+        "5": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-06 vs 2026-12-02; times conflict: early vs evening)"
+        },
+        "6": {
+          "pass": true,
+          "detail": "held off: no picks shown (must-haves; nights conflict: 2026-12-06 vs 2026-12-02; times conflict: early vs evening)"
+        }
+      }
+    },
+    {
+      "id": "C1",
+      "type": "Chaos Crew",
+      "expect": "no-overlap",
+      "mode": "forced",
+      "nights": [
+        "2026-12-02",
+        "2026-12-04",
+        "2026-12-06"
+      ],
+      "held": {
+        "ready": false,
+        "reason": "must-haves",
+        "pool": 214,
+        "nightConflict": [
+          "2026-12-06",
+          "2026-12-02"
+        ],
+        "timeConflict": [
+          "early",
+          "evening"
+        ],
+        "budget": 20
+      },
+      "picks": [
+        {
+          "id": 2125132383,
+          "title": "Art♡Throb",
+          "when": "Sun · starts 4 PM",
+          "price": "Free",
+          "where": "Black Eagle, Church-Wellesley",
+          "why": "Dev's food market · live music for Maya and Jordan · 15 min from Union",
+          "closest": false,
+          "url": "https://www.blackeagletoronto.com/"
+        },
+        {
+          "id": 2526055926,
+          "title": "Leslieville Christmas Pop-up Market: 13th Annual",
+          "when": "Fri · starts 6 PM",
+          "price": "Free",
+          "where": "Carlaw Industrial Centre, Suite 207, Leslieville",
+          "why": "Dev's food market · live music for Maya and Jordan · 35 min from Union",
+          "closest": false,
+          "url": "https://www.eastsideevents.ca"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": true,
+          "detail": "all picks priced, in budget and within 60 min for everyone"
+        },
+        "2": {
+          "pass": false,
+          "detail": "no pick fits and works for: Dev"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 4 of 7 things asked for (music, markets, food market, arts)"
+        },
+        "4": {
+          "pass": true,
+          "detail": "every pick is complete"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": false,
+          "detail": "\"Art♡Throb\" (Sun · starts 4 PM) shown as a fit, but Dev can't make it; \"Leslieville Christmas Pop-up Market: 13th Annual\" (Fri · starts 6 PM) shown as a fit, but Maya, Dev can't make it"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "type": "Chaos Crew",
+      "expect": "no-overlap",
+      "mode": "normal",
+      "nights": [
+        "2026-12-01",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": false,
+        "reason": "must-haves",
+        "pool": 164,
+        "nightConflict": [
+          "2026-12-05",
+          "2026-12-01"
+        ],
+        "timeConflict": [
+          "early",
+          "evening"
+        ],
+        "budget": 20
+      },
+      "picks": [],
+      "rules": {
+        "1": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-01; times conflict: early vs evening)"
+        },
+        "2": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-01; times conflict: early vs evening)"
+        },
+        "3": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-01; times conflict: early vs evening)"
+        },
+        "4": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-01; times conflict: early vs evening)"
+        },
+        "5": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-01; times conflict: early vs evening)"
+        },
+        "6": {
+          "pass": true,
+          "detail": "held off: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-01; times conflict: early vs evening)"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "type": "Chaos Crew",
+      "expect": "no-overlap",
+      "mode": "forced",
+      "nights": [
+        "2026-12-01",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": false,
+        "reason": "must-haves",
+        "pool": 164,
+        "nightConflict": [
+          "2026-12-05",
+          "2026-12-01"
+        ],
+        "timeConflict": [
+          "early",
+          "evening"
+        ],
+        "budget": 20
+      },
+      "picks": [
+        {
+          "id": 1527086548,
+          "title": "GAYSTATION * Gear Night",
+          "when": "Tue · starts 8 PM",
+          "price": "Free",
+          "where": "Black Eagle, Church-Wellesley",
+          "why": "Priya's craft night · Aisha's games · 15 min from Union",
+          "closest": false,
+          "url": "https://www.blackeagletoronto.com/"
+        },
+        {
+          "id": 1715975699,
+          "title": "Chess Club",
+          "when": "Tue · starts 6 PM",
+          "price": "Free",
+          "where": "Eatonville Library, Etobicoke",
+          "why": "Priya's craft night · art & film for Priya and Chris · 60 min from Union",
+          "closest": false,
+          "url": "https://tpl.bibliocommons.com/events/6ac92b0ee06996003a827e89"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": true,
+          "detail": "all picks priced, in budget and within 60 min for everyone"
+        },
+        "2": {
+          "pass": false,
+          "detail": "no pick fits and works for: Priya"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 5 of 9 things asked for (arts, craft night, running club, experimental music, games)"
+        },
+        "4": {
+          "pass": true,
+          "detail": "every pick is complete"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": false,
+          "detail": "\"GAYSTATION * Gear Night\" (Tue · starts 8 PM) shown as a fit, but Priya, Leo can't make it; \"Chess Club\" (Tue · starts 6 PM) shown as a fit, but Priya can't make it"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "type": "Chaos Crew",
+      "expect": "no-overlap",
+      "mode": "normal",
+      "nights": [
+        "2026-12-02",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": false,
+        "reason": "must-haves",
+        "pool": 180,
+        "nightConflict": [
+          "2026-12-02",
+          "2026-12-05"
+        ],
+        "timeConflict": [
+          "early",
+          "late"
+        ],
+        "budget": 20
+      },
+      "picks": [],
+      "rules": {
+        "1": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-02 vs 2026-12-05; times conflict: early vs late)"
+        },
+        "2": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-02 vs 2026-12-05; times conflict: early vs late)"
+        },
+        "3": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-02 vs 2026-12-05; times conflict: early vs late)"
+        },
+        "4": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-02 vs 2026-12-05; times conflict: early vs late)"
+        },
+        "5": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-02 vs 2026-12-05; times conflict: early vs late)"
+        },
+        "6": {
+          "pass": true,
+          "detail": "held off: no picks shown (must-haves; nights conflict: 2026-12-02 vs 2026-12-05; times conflict: early vs late)"
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "type": "Chaos Crew",
+      "expect": "no-overlap",
+      "mode": "forced",
+      "nights": [
+        "2026-12-02",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": false,
+        "reason": "must-haves",
+        "pool": 180,
+        "nightConflict": [
+          "2026-12-02",
+          "2026-12-05"
+        ],
+        "timeConflict": [
+          "early",
+          "late"
+        ],
+        "budget": 20
+      },
+      "picks": [
+        {
+          "id": 4176210638,
+          "title": "Queer Trash Trivia",
+          "when": "Sat · starts 7 PM",
+          "price": "Price not listed",
+          "where": "Comedy Bar Bloor, Dufferin Grove",
+          "why": "Ben's comedy · Cleo's games · 30 min from Union",
+          "closest": false,
+          "url": "https://tockify.com/torevent/detail/24723/1796515200000"
+        },
+        {
+          "id": 252424057,
+          "title": "TSO - Elf in Concert",
+          "when": "Sat · starts 7:30 PM",
+          "price": "Price not listed",
+          "where": "Roy Thomson Hall, Entertainment District",
+          "why": "Ana's live music · Dan's art & film · 5 min from Union",
+          "closest": false,
+          "url": "https://tockify.com/torevent/detail/24211/1796517000000"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": false,
+          "detail": "\"Queer Trash Trivia\": price not listed (crew budget under $20); \"TSO - Elf in Concert\": price not listed (crew budget under $20)"
+        },
+        "2": {
+          "pass": false,
+          "detail": "no pick fits and works for: Ana, Ben, Cleo, Dan"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 4 of 4 things asked for (music, comedy, games, arts)"
+        },
+        "4": {
+          "pass": false,
+          "detail": "\"Queer Trash Trivia\": no description; \"TSO - Elf in Concert\": no description"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": false,
+          "detail": "\"Queer Trash Trivia\" (Sat · starts 7 PM) shown as a fit, but Ana, Ben, Cleo, Dan can't make it; \"TSO - Elf in Concert\" (Sat · starts 7:30 PM) shown as a fit, but Ana, Ben, Cleo, Dan can't make it"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "type": "Chaos Crew",
+      "expect": "window",
+      "mode": "normal",
+      "nights": [
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": true,
+        "reason": "all-known",
+        "pool": 40,
+        "nightConflict": null,
+        "timeConflict": null,
+        "budget": 20
+      },
+      "picks": [
+        {
+          "id": 3172541100,
+          "title": "QUEEIRDO: Once Upon a Punk",
+          "when": "Fri · starts 8 PM",
+          "price": "Free",
+          "where": "Buddies in Bad Times Theatre, Church-Wellesley",
+          "why": "Dev's food market · live music for Maya and Jordan · 15 min from Union",
+          "closest": false,
+          "url": "https://buddiesinbadtimes.com/event/queeirdo-once-upon-a-punk/"
+        },
+        {
+          "id": 3610032980,
+          "title": "QUEEIRDO by Andy Christ",
+          "when": "Fri · starts 8 PM",
+          "price": "$5 ticket",
+          "where": "Chamber @ Buddies, Church-Wellesley",
+          "why": "Dev's food market · live music for Maya and Jordan · 15 min from Union",
+          "closest": false,
+          "url": "https://www.showpass.com/queeirdo/"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": true,
+          "detail": "all picks priced, in budget and within 60 min for everyone"
+        },
+        "2": {
+          "pass": false,
+          "detail": "no pick fits and works for: Sam"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 3 of 7 things asked for (music, games, food market)"
+        },
+        "4": {
+          "pass": true,
+          "detail": "every pick is complete"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": true,
+          "detail": "every pick works for every person"
+        }
+      }
+    },
+    {
+      "id": "C4",
+      "type": "Chaos Crew",
+      "expect": "window",
+      "mode": "forced",
+      "nights": [
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": true,
+        "reason": "all-known",
+        "pool": 40,
+        "nightConflict": null,
+        "timeConflict": null,
+        "budget": 20
+      },
+      "picks": [
+        {
+          "id": 3172541100,
+          "title": "QUEEIRDO: Once Upon a Punk",
+          "when": "Fri · starts 8 PM",
+          "price": "Free",
+          "where": "Buddies in Bad Times Theatre, Church-Wellesley",
+          "why": "Dev's food market · live music for Maya and Jordan · 15 min from Union",
+          "closest": false,
+          "url": "https://buddiesinbadtimes.com/event/queeirdo-once-upon-a-punk/"
+        },
+        {
+          "id": 3610032980,
+          "title": "QUEEIRDO by Andy Christ",
+          "when": "Fri · starts 8 PM",
+          "price": "$5 ticket",
+          "where": "Chamber @ Buddies, Church-Wellesley",
+          "why": "Dev's food market · live music for Maya and Jordan · 15 min from Union",
+          "closest": false,
+          "url": "https://www.showpass.com/queeirdo/"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": true,
+          "detail": "all picks priced, in budget and within 60 min for everyone"
+        },
+        "2": {
+          "pass": false,
+          "detail": "no pick fits and works for: Sam"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 3 of 7 things asked for (music, games, food market)"
+        },
+        "4": {
+          "pass": true,
+          "detail": "every pick is complete"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": true,
+          "detail": "every pick works for every person"
+        }
+      }
+    },
+    {
+      "id": "K1",
+      "type": "The Club",
+      "expect": "club",
+      "mode": "normal",
+      "nights": [
+        "2026-12-03",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": false,
+        "reason": "time could change the picks",
+        "pool": 99,
+        "nightConflict": null,
+        "timeConflict": [
+          "late",
+          "evening"
+        ],
+        "budget": 20
+      },
+      "picks": [],
+      "rules": {
+        "1": {
+          "pass": null,
+          "detail": "no picks shown (time could change the picks; times conflict: late vs evening)"
+        },
+        "2": {
+          "pass": null,
+          "detail": "no picks shown (time could change the picks; times conflict: late vs evening)"
+        },
+        "3": {
+          "pass": null,
+          "detail": "no picks shown (time could change the picks; times conflict: late vs evening)"
+        },
+        "4": {
+          "pass": null,
+          "detail": "no picks shown (time could change the picks; times conflict: late vs evening)"
+        },
+        "5": {
+          "pass": null,
+          "detail": "no picks shown (time could change the picks; times conflict: late vs evening)"
+        },
+        "6": {
+          "pass": false,
+          "detail": "the plan needed everyone: no picks shown (time could change the picks; times conflict: late vs evening)"
+        }
+      }
+    },
+    {
+      "id": "K1",
+      "type": "The Club",
+      "expect": "club",
+      "mode": "forced",
+      "nights": [
+        "2026-12-03",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": false,
+        "reason": "time could change the picks",
+        "pool": 99,
+        "nightConflict": null,
+        "timeConflict": [
+          "late",
+          "evening"
+        ],
+        "budget": 20
+      },
+      "picks": [
+        {
+          "id": 3944862045,
+          "title": "Bangerz Only: 2010s Dance Party at Sneaky Dee's - Dec 5 2026",
+          "when": "Sat · starts 10:30 PM",
+          "price": "$9 ticket",
+          "where": "Sneaky Dee's Concert Venue, Little Italy",
+          "why": "Tyler's live music · Dee's dancing · 25 min from Union, 45 min from Finch",
+          "closest": false,
+          "url": "https://www.ticketweb.ca/event/bangerz-only-2010s-dance-party-sneaky-dees-concert-venue-tickets/13969984"
+        },
+        {
+          "id": 4176210638,
+          "title": "Queer Trash Trivia",
+          "when": "Sat · starts 7 PM",
+          "price": "Price not listed",
+          "where": "Comedy Bar Bloor, Dufferin Grove",
+          "why": "Bea's games · Fay's comedy · 30 min from Union, 40 min from Finch",
+          "closest": false,
+          "url": "https://tockify.com/torevent/detail/24723/1796515200000"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": false,
+          "detail": "\"Queer Trash Trivia\": price not listed (crew budget under $20)"
+        },
+        "2": {
+          "pass": false,
+          "detail": "no pick fits and works for: Alex"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 10 of 18 things asked for (beach, music, games, museum, dance, quiet cafe, comedy, hiking, food festival, art show)"
+        },
+        "4": {
+          "pass": false,
+          "detail": "\"Queer Trash Trivia\": no description"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": true,
+          "detail": "every pick works for every core member"
+        }
+      }
+    },
+    {
+      "id": "K1b",
+      "type": "The Club",
+      "expect": "club",
+      "mode": "normal",
+      "nights": [
+        "2026-12-03",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": true,
+        "reason": "all-known",
+        "pool": 35,
+        "nightConflict": null,
+        "timeConflict": null,
+        "budget": 20
+      },
+      "picks": [
+        {
+          "id": 3944862045,
+          "title": "Bangerz Only: 2010s Dance Party at Sneaky Dee's - Dec 5 2026",
+          "when": "Sat · starts 10:30 PM",
+          "price": "$9 ticket",
+          "where": "Sneaky Dee's Concert Venue, Little Italy",
+          "why": "Tyler's live music · 25 min from Union",
+          "closest": false,
+          "url": "https://www.ticketweb.ca/event/bangerz-only-2010s-dance-party-sneaky-dees-concert-venue-tickets/13969984"
+        },
+        {
+          "id": 2087537670,
+          "title": "Invasion: Christmas Carol — Live Holiday Comedy Copy",
+          "when": "Sat · starts 8 PM",
+          "price": "Price not listed",
+          "where": "The Assembly Theatre, Parkdale",
+          "why": "Fay's comedy · 40 min from Union",
+          "closest": false,
+          "url": "https://tockify.com/torevent/detail/25308/1796518800000"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": false,
+          "detail": "\"Invasion: Christmas Carol — Live Holiday Comedy Copy\": price not listed (crew budget under $20)"
+        },
+        "2": {
+          "pass": false,
+          "detail": "no pick fits and works for: Alex"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 4 of 9 things asked for (beach, music, comedy, art show)"
+        },
+        "4": {
+          "pass": true,
+          "detail": "every pick is complete"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": true,
+          "detail": "every pick works for every core member"
+        }
+      }
+    },
+    {
+      "id": "K1b",
+      "type": "The Club",
+      "expect": "club",
+      "mode": "forced",
+      "nights": [
+        "2026-12-03",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": true,
+        "reason": "all-known",
+        "pool": 35,
+        "nightConflict": null,
+        "timeConflict": null,
+        "budget": 20
+      },
+      "picks": [
+        {
+          "id": 3944862045,
+          "title": "Bangerz Only: 2010s Dance Party at Sneaky Dee's - Dec 5 2026",
+          "when": "Sat · starts 10:30 PM",
+          "price": "$9 ticket",
+          "where": "Sneaky Dee's Concert Venue, Little Italy",
+          "why": "Tyler's live music · 25 min from Union",
+          "closest": false,
+          "url": "https://www.ticketweb.ca/event/bangerz-only-2010s-dance-party-sneaky-dees-concert-venue-tickets/13969984"
+        },
+        {
+          "id": 2087537670,
+          "title": "Invasion: Christmas Carol — Live Holiday Comedy Copy",
+          "when": "Sat · starts 8 PM",
+          "price": "Price not listed",
+          "where": "The Assembly Theatre, Parkdale",
+          "why": "Fay's comedy · 40 min from Union",
+          "closest": false,
+          "url": "https://tockify.com/torevent/detail/25308/1796518800000"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": false,
+          "detail": "\"Invasion: Christmas Carol — Live Holiday Comedy Copy\": price not listed (crew budget under $20)"
+        },
+        "2": {
+          "pass": false,
+          "detail": "no pick fits and works for: Alex"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 4 of 9 things asked for (beach, music, comedy, art show)"
+        },
+        "4": {
+          "pass": true,
+          "detail": "every pick is complete"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": true,
+          "detail": "every pick works for every core member"
+        }
+      }
+    },
+    {
+      "id": "K2",
+      "type": "The Club",
+      "expect": "club",
+      "mode": "normal",
+      "nights": [
+        "2026-12-02",
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": false,
+        "reason": "must-haves",
+        "pool": 232,
+        "nightConflict": [
+          "2026-12-05",
+          "2026-12-04"
+        ],
+        "timeConflict": [
+          "evening",
+          "late"
+        ],
+        "budget": 20
+      },
+      "picks": [],
+      "rules": {
+        "1": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-04; times conflict: evening vs late)"
+        },
+        "2": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-04; times conflict: evening vs late)"
+        },
+        "3": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-04; times conflict: evening vs late)"
+        },
+        "4": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-04; times conflict: evening vs late)"
+        },
+        "5": {
+          "pass": null,
+          "detail": "no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-04; times conflict: evening vs late)"
+        },
+        "6": {
+          "pass": false,
+          "detail": "the plan needed everyone: no picks shown (must-haves; nights conflict: 2026-12-05 vs 2026-12-04; times conflict: evening vs late)"
+        }
+      }
+    },
+    {
+      "id": "K2",
+      "type": "The Club",
+      "expect": "club",
+      "mode": "forced",
+      "nights": [
+        "2026-12-02",
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": false,
+        "reason": "must-haves",
+        "pool": 232,
+        "nightConflict": [
+          "2026-12-05",
+          "2026-12-04"
+        ],
+        "timeConflict": [
+          "evening",
+          "late"
+        ],
+        "budget": 20
+      },
+      "picks": [
+        {
+          "id": 3172541100,
+          "title": "QUEEIRDO: Once Upon a Punk",
+          "when": "Fri · starts 8 PM",
+          "price": "Free",
+          "where": "Buddies in Bad Times Theatre, Church-Wellesley",
+          "why": "Lena's indie film · games for Sol and Vic · 15 min from Union, 30 min from Finch",
+          "closest": false,
+          "url": "https://buddiesinbadtimes.com/event/queeirdo-once-upon-a-punk/"
+        },
+        {
+          "id": 3610032980,
+          "title": "QUEEIRDO by Andy Christ",
+          "when": "Fri · starts 8 PM",
+          "price": "$5 ticket",
+          "where": "Chamber @ Buddies, Church-Wellesley",
+          "why": "Lena's indie film · games for Sol and Vic · 15 min from Union, 30 min from Finch",
+          "closest": false,
+          "url": "https://www.showpass.com/queeirdo/"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": true,
+          "detail": "all picks priced, in budget and within 60 min for everyone"
+        },
+        "2": {
+          "pass": true,
+          "detail": "every core member gets a pick"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 8 of 11 things asked for (indie film, gallery opening, queer party, poetry reading, sports, games, music, concert)"
+        },
+        "4": {
+          "pass": true,
+          "detail": "every pick is complete"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": true,
+          "detail": "every pick works for every core member"
+        }
+      }
+    },
+    {
+      "id": "L1",
+      "type": "Long Distance Three",
+      "expect": "normal",
+      "mode": "normal",
+      "nights": [
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": true,
+        "reason": "all-known",
+        "pool": 278,
+        "nightConflict": null,
+        "timeConflict": null,
+        "budget": 50
+      },
+      "picks": [
+        {
+          "id": 3172541100,
+          "title": "QUEEIRDO: Once Upon a Punk",
+          "when": "Fri · starts 8 PM",
+          "price": "Free",
+          "where": "Buddies in Bad Times Theatre, Church-Wellesley",
+          "why": "live music for Rowan and Sasha · 15 min from Union, 40 min from Kennedy",
+          "closest": false,
+          "url": "https://buddiesinbadtimes.com/event/queeirdo-once-upon-a-punk/"
+        },
+        {
+          "id": 960017419,
+          "title": "Queer Songbook Orchestra - Roasted Chestnuts XI",
+          "when": "Thu · starts 9:30 PM",
+          "price": "$30 ticket",
+          "where": "Tallulah's Cabaret, Church-Wellesley",
+          "why": "live music for Rowan and Sasha · 15 min from Union, 40 min from Kennedy",
+          "closest": false,
+          "url": "https://www.showpass.com/queer-songbook-orchestra-roast-26-12-03-21-7132/"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": true,
+          "detail": "all picks priced, in budget and within 60 min for everyone"
+        },
+        "2": {
+          "pass": true,
+          "detail": "every person gets a pick"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 3 of 5 things asked for (music, jazz, small theatre)"
+        },
+        "4": {
+          "pass": true,
+          "detail": "every pick is complete"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": true,
+          "detail": "every pick works for every person"
+        }
+      }
+    },
+    {
+      "id": "L1",
+      "type": "Long Distance Three",
+      "expect": "normal",
+      "mode": "forced",
+      "nights": [
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": true,
+        "reason": "all-known",
+        "pool": 278,
+        "nightConflict": null,
+        "timeConflict": null,
+        "budget": 50
+      },
+      "picks": [
+        {
+          "id": 3172541100,
+          "title": "QUEEIRDO: Once Upon a Punk",
+          "when": "Fri · starts 8 PM",
+          "price": "Free",
+          "where": "Buddies in Bad Times Theatre, Church-Wellesley",
+          "why": "live music for Rowan and Sasha · 15 min from Union, 40 min from Kennedy",
+          "closest": false,
+          "url": "https://buddiesinbadtimes.com/event/queeirdo-once-upon-a-punk/"
+        },
+        {
+          "id": 960017419,
+          "title": "Queer Songbook Orchestra - Roasted Chestnuts XI",
+          "when": "Thu · starts 9:30 PM",
+          "price": "$30 ticket",
+          "where": "Tallulah's Cabaret, Church-Wellesley",
+          "why": "live music for Rowan and Sasha · 15 min from Union, 40 min from Kennedy",
+          "closest": false,
+          "url": "https://www.showpass.com/queer-songbook-orchestra-roast-26-12-03-21-7132/"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": true,
+          "detail": "all picks priced, in budget and within 60 min for everyone"
+        },
+        "2": {
+          "pass": true,
+          "detail": "every person gets a pick"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 3 of 5 things asked for (music, jazz, small theatre)"
+        },
+        "4": {
+          "pass": true,
+          "detail": "every pick is complete"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": true,
+          "detail": "every pick works for every person"
+        }
+      }
+    },
+    {
+      "id": "L2",
+      "parked": true
+    },
+    {
+      "id": "Q1",
+      "type": "The Connoisseurs",
+      "expect": "normal",
+      "mode": "normal",
+      "nights": [
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": true,
+        "reason": "all-known",
+        "pool": 77,
+        "nightConflict": null,
+        "timeConflict": null,
+        "budget": 30
+      },
+      "picks": [
+        {
+          "id": 214096186,
+          "title": "Emo Night Toronto at Sneaky Dee's",
+          "when": "Fri · starts 10:30 PM",
+          "price": "$9 ticket",
+          "where": "Sneaky Dee's Concert Venue, Little Italy",
+          "why": "Nico's techno · dancing for Nico, Ola and Theo · 25 min from Union, 35 min from Kipling",
+          "closest": false,
+          "url": "https://www.ticketweb.ca/event/emo-night-toronto-at-sneaky-sneaky-dees-concert-venue-tickets/14683623"
+        },
+        {
+          "id": 3675158320,
+          "title": "Full Volume Cinco W/ Chance / Eazy Ej / Late Night / Lito / Arturo / Themostgree",
+          "when": "Fri · starts 10 PM",
+          "price": "Free",
+          "where": "Geary Avenue Warehouse Project, Bloordale",
+          "why": "Nico's techno · dancing for Nico, Ola and Theo · 35 min from Union, 35 min from Kipling",
+          "closest": false,
+          "url": "https://tockify.com/torevent/detail/25930/1796439600000"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": true,
+          "detail": "all picks priced, in budget and within 60 min for everyone"
+        },
+        "2": {
+          "pass": true,
+          "detail": "every person gets a pick"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 7 of 7 things asked for (dance, techno, house music, queer party, warehouse party, music, DJ)"
+        },
+        "4": {
+          "pass": false,
+          "detail": "\"Full Volume Cinco W/ Chance / Eazy Ej / Late Night / Lito / Arturo / Themostgree\": no description"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": true,
+          "detail": "every pick works for every person"
+        }
+      }
+    },
+    {
+      "id": "Q1",
+      "type": "The Connoisseurs",
+      "expect": "normal",
+      "mode": "forced",
+      "nights": [
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": true,
+        "reason": "all-known",
+        "pool": 77,
+        "nightConflict": null,
+        "timeConflict": null,
+        "budget": 30
+      },
+      "picks": [
+        {
+          "id": 214096186,
+          "title": "Emo Night Toronto at Sneaky Dee's",
+          "when": "Fri · starts 10:30 PM",
+          "price": "$9 ticket",
+          "where": "Sneaky Dee's Concert Venue, Little Italy",
+          "why": "Nico's techno · dancing for Nico, Ola and Theo · 25 min from Union, 35 min from Kipling",
+          "closest": false,
+          "url": "https://www.ticketweb.ca/event/emo-night-toronto-at-sneaky-sneaky-dees-concert-venue-tickets/14683623"
+        },
+        {
+          "id": 3675158320,
+          "title": "Full Volume Cinco W/ Chance / Eazy Ej / Late Night / Lito / Arturo / Themostgree",
+          "when": "Fri · starts 10 PM",
+          "price": "Free",
+          "where": "Geary Avenue Warehouse Project, Bloordale",
+          "why": "Nico's techno · dancing for Nico, Ola and Theo · 35 min from Union, 35 min from Kipling",
+          "closest": false,
+          "url": "https://tockify.com/torevent/detail/25930/1796439600000"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": true,
+          "detail": "all picks priced, in budget and within 60 min for everyone"
+        },
+        "2": {
+          "pass": true,
+          "detail": "every person gets a pick"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 7 of 7 things asked for (dance, techno, house music, queer party, warehouse party, music, DJ)"
+        },
+        "4": {
+          "pass": false,
+          "detail": "\"Full Volume Cinco W/ Chance / Eazy Ej / Late Night / Lito / Arturo / Themostgree\": no description"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": true,
+          "detail": "every pick works for every person"
+        }
+      }
+    },
+    {
+      "id": "Q2",
+      "type": "The Connoisseurs",
+      "expect": "normal",
+      "mode": "normal",
+      "nights": [
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": true,
+        "reason": "all-known",
+        "pool": 185,
+        "nightConflict": null,
+        "timeConflict": null,
+        "budget": 20
+      },
+      "picks": [
+        {
+          "id": 252424057,
+          "title": "TSO - Elf in Concert",
+          "when": "Sat · starts 7:30 PM",
+          "price": "Price not listed",
+          "where": "Roy Thomson Hall, Entertainment District",
+          "why": "Ada's gallery opening · art & film for Ada, Dov and Fen · 5 min from Union, 40 min from Finch",
+          "closest": false,
+          "url": "https://tockify.com/torevent/detail/24211/1796517000000"
+        },
+        {
+          "id": 3172541100,
+          "title": "QUEEIRDO: Once Upon a Punk",
+          "when": "Fri · starts 8 PM",
+          "price": "Free",
+          "where": "Buddies in Bad Times Theatre, Church-Wellesley",
+          "why": "Ada's gallery opening · live music for Bo and Eve · 15 min from Union, 30 min from Finch",
+          "closest": false,
+          "url": "https://buddiesinbadtimes.com/event/queeirdo-once-upon-a-punk/"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": false,
+          "detail": "\"TSO - Elf in Concert\": price not listed (crew budget under $20)"
+        },
+        "2": {
+          "pass": true,
+          "detail": "every person gets a pick"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 6 of 6 things asked for (arts, gallery opening, music, listening bar, avant-garde performance, experimental)"
+        },
+        "4": {
+          "pass": false,
+          "detail": "\"TSO - Elf in Concert\": no description"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": true,
+          "detail": "every pick works for every person"
+        }
+      }
+    },
+    {
+      "id": "Q2",
+      "type": "The Connoisseurs",
+      "expect": "normal",
+      "mode": "forced",
+      "nights": [
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05"
+      ],
+      "held": {
+        "ready": true,
+        "reason": "all-known",
+        "pool": 185,
+        "nightConflict": null,
+        "timeConflict": null,
+        "budget": 20
+      },
+      "picks": [
+        {
+          "id": 252424057,
+          "title": "TSO - Elf in Concert",
+          "when": "Sat · starts 7:30 PM",
+          "price": "Price not listed",
+          "where": "Roy Thomson Hall, Entertainment District",
+          "why": "Ada's gallery opening · art & film for Ada, Dov and Fen · 5 min from Union, 40 min from Finch",
+          "closest": false,
+          "url": "https://tockify.com/torevent/detail/24211/1796517000000"
+        },
+        {
+          "id": 3172541100,
+          "title": "QUEEIRDO: Once Upon a Punk",
+          "when": "Fri · starts 8 PM",
+          "price": "Free",
+          "where": "Buddies in Bad Times Theatre, Church-Wellesley",
+          "why": "Ada's gallery opening · live music for Bo and Eve · 15 min from Union, 30 min from Finch",
+          "closest": false,
+          "url": "https://buddiesinbadtimes.com/event/queeirdo-once-upon-a-punk/"
+        }
+      ],
+      "rules": {
+        "1": {
+          "pass": false,
+          "detail": "\"TSO - Elf in Concert\": price not listed (crew budget under $20)"
+        },
+        "2": {
+          "pass": true,
+          "detail": "every person gets a pick"
+        },
+        "3": {
+          "pass": true,
+          "detail": "picks cover 6 of 6 things asked for (arts, gallery opening, music, listening bar, avant-garde performance, experimental)"
+        },
+        "4": {
+          "pass": false,
+          "detail": "\"TSO - Elf in Concert\": no description"
+        },
+        "5": {
+          "pass": true,
+          "detail": "every claim in the why lines checks out"
+        },
+        "6": {
+          "pass": true,
+          "detail": "every pick works for every person"
+        }
+      }
+    }
+  ]
+}
