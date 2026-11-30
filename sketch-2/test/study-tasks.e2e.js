@@ -342,7 +342,7 @@ const PLACES = [
         // start from the list, so the drag is a real one
         await page.evaluate(() => { SQ.lx.state().stop = "half"; SQ.render(); });
       }
-      let t = await record();
+      let t = await record((t) => t.tasks && t.tasks[3]); // the start is saved (the file can lag the tap on a busy machine)
       assert(!t.tasks[3].outcome, "not done before the drag");
       const head = await page.locator("#lx-sheet .lx-grab").boundingBox();
       const x = head.x + head.width / 2, y = head.y + head.height / 2;
