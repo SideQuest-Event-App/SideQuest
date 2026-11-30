@@ -1,9 +1,9 @@
 /* Sidekick planning call: Sketch 2 tokens (public/styles.css), laid out like design proposal 6
    (plan board with question cards). Violet = Sidekick and primary actions, teal = people, pink = time.
-   The gradient appears only on primary buttons and the Sidekick orb. */
+   The gradient appears only on the Sidekick orb and progress; buttons are solid violet. */
 :root{--base:#13101b;--surf:#1d1828;--raise:#2c2541;--t1:#f6f2ff;--t2:#bcb0d9;--t3:#9789b4;--acc:#c2a5f6;--bs:rgba(255,255,255,.1);--bd:rgba(255,255,255,.2);
 --pri:#a97af2;--pri-t:#452871;--pri-e:#6e3db6;--soc:#5ccfe6;--soc-t:#1c4e5c;--soc-x:#82dcec;--hot-t:#752952;--hot-x:#f5a8d3;--ok:#6cc48a;--ok-t:#224a33;
---grad:linear-gradient(96deg,#a97af2 0%,#c98adf 55%,#f28dc8 100%);--ease:cubic-bezier(.23,1,.32,1);--f:'Geist',system-ui,-apple-system,sans-serif;--m:'Geist Mono',ui-monospace,monospace;color-scheme:dark}
+--grad:linear-gradient(96deg,#a97af2 0%,#c98adf 55%,#f28dc8 100%);--btn:#a97af2;--ease:cubic-bezier(.23,1,.32,1);--f:'Geist',system-ui,-apple-system,sans-serif;--m:'Geist Mono',ui-monospace,monospace;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--base);color:var(--t1);font:15px/1.45 var(--f);-webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit}
@@ -18,7 +18,7 @@ p{margin:0}
 .stack{display:flex;flex-direction:column;gap:10px}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 20px;border-radius:999px;font-weight:600;width:100%;transition:transform .16s var(--ease),filter .16s;flex:none}
 .btn:active{transform:scale(.97)}
-.btn.pri{background:var(--grad);color:#13101b}
+.btn.pri{background:var(--btn);color:#13101b}
 .btn.out{box-shadow:inset 0 0 0 1.5px var(--bd)}
 .btn.sm{height:44px;width:auto}
 .btn:disabled{background:#262626;color:#777;box-shadow:none;cursor:default}
@@ -376,7 +376,7 @@ body.pf-mode main{max-width:none;padding:0;gap:0;min-height:100dvh}
 .sk-line{display:block;height:18px;border-radius:6px;background:var(--raise);width:100%}
 .sk-btn{display:block;height:52px;border-radius:999px;background:var(--raise);margin-top:auto}
 .btn.is-pending{cursor:progress;opacity:.9}
-.btn.is-pending:disabled{background:var(--grad);color:#13101b}
+.btn.is-pending:disabled{background:var(--btn);color:#13101b}
 .btn.out.is-pending:disabled{background:none;color:var(--t1);box-shadow:inset 0 0 0 1.5px var(--bd)}
 .pend-dots{display:inline-flex;gap:4px;margin-left:2px}
 .pend-dots i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.35;animation:pend-dot 1s ease-in-out infinite}
@@ -763,7 +763,7 @@ body.sk-live .pick-card{position:relative;isolation:isolate;overflow:hidden;min-
 .pk-for{font-size:14px;line-height:19px;font-weight:500;color:var(--acc)}
 body.sk-live .pk-meta{font-size:13px;line-height:18px;color:var(--t2)}
 body .pick-card .pick.vote-btn{margin-top:8px;padding:0 16px;flex-direction:row;justify-content:center;align-items:center;display:flex;min-height:44px;border-radius:999px;display:grid;place-items:center;text-align:center;font-weight:600;font-size:14px;background:rgba(19,16,27,.6);border:1px solid rgba(255,255,255,.2);color:var(--t1);width:100%}
-body .pick-card .pick.vote-btn[aria-pressed=true]{background:var(--grad);color:var(--base);border-color:transparent}
+body .pick-card .pick.vote-btn[aria-pressed=true]{background:var(--btn);color:var(--base);border-color:transparent}
 body.sk-live .pick-card .pk-foot{padding:4px 0 0;flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 12px}
 body.sk-live .pick-card .pk-link{background:none!important;padding:0;color:var(--acc);font-size:13px}
 body.sk-live .wild-card{background:rgba(29,24,40,.9)}
@@ -782,7 +782,7 @@ body.sk-live #lock{flex:none}
 /* minimized: the On call bar in the violet tint, pushing the app down (the app sits under it, never behind it) */
 .oncall{min-height:56px;gap:10px;background:var(--pri-t);border-bottom:0}
 .oncall .orb{box-shadow:0 0 16px rgba(169,122,242,.5)}
-.oncall .btn{height:44px;padding:0 18px;background:var(--grad);color:var(--base)}
+.oncall .btn{height:44px;padding:0 18px;background:var(--btn);color:var(--base)}
 
 /* ----- After the call, and the join screen: the crew's photo across the top ----- */
 body.sk-done main{gap:0}

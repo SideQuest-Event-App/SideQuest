@@ -1,5 +1,5 @@
 /* The voice study hub (public/study.html). Builds on sidekick.css: the same Sketch 2 dark tokens,
-   violet for Sidekick, the gradient only on the primary button. Two weights: 400 and 600. */
+   violet for Sidekick, solid violet primary buttons, no gradient. Two weights: 400 and 600. */
 main{gap:16px;padding-bottom:max(32px,env(safe-area-inset-bottom))}
 .lead-in{display:flex;flex-direction:column;gap:8px}
 .facts{display:grid;gap:10px}

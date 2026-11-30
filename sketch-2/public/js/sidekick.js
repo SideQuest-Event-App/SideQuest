@@ -246,7 +246,7 @@
         store.set(`sk:${roomId}`, me);
         await api(`/api/sk/rooms/${roomId}/answer`, { p: me.person, slot: "origin", value: origin, source: "start" }).catch(() => {});
         // Stay on this page (no reload), so the tap that unlocked audio on iPhones still counts
-        history.pushState(null, "", `/sk/${roomId}${STUDY ? `?study=${encodeURIComponent(STUDY)}&v=${out.n || 1}` : ""}`);
+        navTo(`/sk/${roomId}${STUDY ? `?study=${encodeURIComponent(STUDY)}&v=${out.n || 1}` : ""}`);
         connect();
         // Sidekick's natural voice starts on this same tap: no second button to find. Without it, the
         // captions mic starts instead, so the planner is never silently muted.
@@ -291,6 +291,28 @@
   const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Inside the minimized call's frame (the app opened over a live call): the parent page holds the call
   const inFrame = (() => { try { return window.parent !== window && Boolean(window.parent.document.getElementById("returnCall")); } catch { return false; } })();
+  // Inside the app (public/js/sklayer.js): the app opened Sidekick in a layer over itself. Leaving hands back to the app
+  // (no page load), minimizing tucks the call under the app's "On call" bar, and links to app pages close the layer.
+  const EMBED = (() => { try { return window.parent !== window && Boolean(window.parent.SQ && window.parent.SQ.sidekick && window.parent.SQ.sidekick.open); } catch { return false; } })();
+  const host = () => window.parent.SQ.sidekick;
+  // Inside the app the URL changes stay out of the shared back history (the phone's back button closes Sidekick)
+  const navTo = (url) => (EMBED ? history.replaceState(null, "", url) : history.pushState(null, "", url));
+  if (EMBED) {
+    document.documentElement.classList.add("sk-embed");
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest("a[href]");
+      if (!a || (a.target && a.target !== "_self") || e.metaKey || e.ctrlKey) return;
+      let u;
+      try { u = new URL(a.getAttribute("href"), location.href); } catch { return; }
+      if (u.origin !== location.origin || /^\/sk(\/|$)/.test(u.pathname) || /^\/(api|og)\//.test(u.pathname)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const screen = a.id === "seeQuest" ? "questlog" : a.dataset.screen || a.dataset.screenTo || null;
+      if (u.pathname === "/" && !u.search) return void host().close({ screen });
+      host().close({});
+      window.parent.location.assign(u.pathname + u.search);
+    }, true);
+  }
   const pfOn = (on) => {
     if (on) callNav(false);
     document.body.classList.toggle("pf-mode", on);
@@ -349,6 +371,7 @@
     if (mode === "vt") {
       try {
         const t = document.startViewTransition(() => o.classList.toggle("full", big));
+        t.ready.catch(() => {}); // the browser can skip the transition (e.g. a page just loading in the app's layer)
         await settle(t.finished, ORB_MS + 400);
       } catch { o.classList.toggle("full", big); }
     } else {
@@ -372,6 +395,7 @@
     const card = app.querySelector(".pf");
     if (card && !reduced()) await settle(card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" }).finished, 300);
     await orbGrow("out");
+    if (EMBED) return void host().close({});
     // Straight back to the screen they were on in the app (the app keeps it in sq2.screen): no start-up loader, and
     // never the opening question or the landing page
     ss.set("sq2.quickboot", "1");
@@ -828,7 +852,7 @@
       await api(`/api/sk/rooms/${roomId}/answer`, { p: me.person, slot: "origin", value: origin, source: "start" }).catch(() => {});
       if (form) await api(`/api/sk/rooms/${roomId}/answer`, { p: me.person, slot: "night", value: flow.nights, source: "start" }).catch(() => {});
       // Stay on this page (no reload), so the tap that unlocked audio on iPhones still counts
-      history.pushState(null, "", `/sk/${roomId}`);
+      navTo(`/sk/${roomId}`);
       if (!form) pfOn(false);
       connect();
       if (autoAgent) startAgent({ auto: true });
@@ -943,7 +967,7 @@
         leaveQuietly();
         view = null;
         roomId = null;
-        history.pushState(null, "", "/sk");
+        navTo("/sk");
       }
       return void ({ who: pfWho, friends: pfFriends, when: pfWhen, how: pfHow }[to] || pfWho)();
     }
@@ -1675,6 +1699,7 @@
     if (sheetOpen) closeSheet(false);
     if (chatOpen) closeChat(false);
     minimized = true;
+    if (EMBED) return void host().minimize(view && view.crew);
     const home = appHome();
     if (home === "/") ss.set("sq2.screen", "discover");
     const w = document.createElement("div");
@@ -1701,6 +1726,11 @@
   }
   function renderMin() {
     if (!minimized) return;
+    if (EMBED) {
+      // The call ended while tucked under the app: the app's bar goes
+      if (!view || view.status !== "live") { minimized = false; leaveQuietly(); host().ended(); }
+      return;
+    }
     // The bar goes when the call ends: stay where they are in the app, as a normal page
     if (!view || view.status !== "live") {
       const f = document.getElementById("appFrame");
@@ -1714,6 +1744,15 @@
     const text = `On call · ${view.crew}`;
     if (t && t.textContent !== text) t.textContent = text;
   }
+  // The app's Return (or its Plan tab) brought the call back
+  window.addEventListener("message", (e) => {
+    if (!EMBED || e.origin !== location.origin || !e.data || e.data.sk !== "shown") return;
+    minimized = false;
+    const b = document.getElementById("minBtn");
+    if (b) b.focus();
+  });
+  // For the app: is a call live here (the phone's back button tucks it away instead of closing it), and minimize
+  if (EMBED) window.SK_EMBED = { live: () => Boolean(roomId && view && view.status === "live" && phase !== "formsent"), minimize };
   document.addEventListener("click", (e) => {
     if (e.target.closest("#minBtn")) return void minimize();
     if (e.target.closest("#returnCall")) return void restore();
@@ -2096,6 +2135,7 @@
     if (e.target.closest("#seeQuest")) { intoApp(); ss.set("sq2.screen", "questlog"); return; }
     const a = e.target.closest("#backHome");
     if (!a) return;
+    if (EMBED) { e.preventDefault(); return void host().close({ screen: a.dataset.screenTo || null }); } // already in the app
     intoApp();
     if (a.dataset.screenTo) ss.set("sq2.screen", a.dataset.screenTo);
     if (a.getAttribute("href") === "/sk") { e.preventDefault(); location.assign("/sk"); }

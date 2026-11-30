@@ -1,6 +1,6 @@
 /* Sketch 2 — the redesigned tabs: Squads, the Sidequests wallet, Profile (D1 "Bento"), Stats, Taste and Rewind.
    Sketch 2 dark tokens from styles.css: violet for events and Sidekick, teal for places and social, pink for
-   deadlines, amber only for your own hosted events; the gradient only on the primary button.
+   deadlines, amber only for your own hosted events; solid violet primary buttons, no gradient.
    Geist 400/500/600, text 12px or larger, dark text on the light tints, 44px targets. */
 
 :root {
@@ -58,14 +58,14 @@
 .tb-dot { display: inline-block; width: 10px; height: 10px; border-radius: 99px; flex: none; vertical-align: -1px; }
 .tb-dot.c0 { background: var(--lav); } .tb-dot.c1 { background: var(--aqua); } .tb-dot.c2 { background: var(--rose); } .tb-dot.c3 { background: var(--pastel-amber); } .tb-dot.c4 { background: #8fe3a8; }
 
-/* Buttons: outline, violet, teal, amber (hosting only), the gradient (primary only), danger */
+/* Buttons: outline, violet, teal, amber (hosting only), solid violet (primary only), danger */
 .tb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; font-weight: 600; font-size: 14px; line-height: 18px; white-space: nowrap; flex: 1 1 auto; text-decoration: none; color: var(--text-primary); }
 .tb-btn .ic { width: 18px; height: 18px; }
 .tb-btn.o { box-shadow: inset 0 0 0 1.5px var(--border-default); }
 .tb-btn.v { background: var(--action-primary-tint); color: #e4d6fb; }
 .tb-btn.t { background: var(--social-tint); color: #bff0f8; }
 .tb-btn.amber { background: var(--amber-tint); color: var(--amber); }
-.tb-btn.grad { background: var(--gradient); color: var(--ink); width: 100%; min-height: 48px; }
+.tb-btn.grad { background: var(--btn-fill, #a97af2); color: var(--ink); width: 100%; min-height: 48px; }
 .tb-btn.glass { background: rgba(19, 16, 27, 0.5); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.25); }
 .tb-btn.danger { background: var(--status-danger); color: var(--ink); width: 100%; }
 .tb-btn.danger-line { color: #f4a3a3; box-shadow: inset 0 0 0 1.5px #7a3a44; width: 100%; }

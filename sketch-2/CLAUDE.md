@@ -29,7 +29,10 @@ Events come from `../sketch-1` (importer + seed). Node 22.
 - `lib/tabs/`: Squads, Profile pages, settings, notifications.
 - `public/js/`: `app.js` (router, tabs, `SQ.liveCall()` reading `localStorage["sk:live"]`), `screens-attendee.js` (Discover,
   search, event pages, Your Sidequesters), `launch.js` (Discover's sheet, location, places), `screens-tabs.js`
-  (Squads, Sidequests, Profile), `map.js`, `sidekick.js` (Plan flow + call screen; big), `study.js`.
+  (Squads, Sidequests, Profile), `map.js`, `sidekick.js` (Plan flow + call screen; big), `study.js`,
+  `sklayer.js` (opens `/sk` links in a full-screen layer over the app; `sidekick.js` runs in `EMBED` mode there and
+  hands Exit / minimize / links back to the app via `window.parent.SQ.sidekick`; a shared `/sk` link is still its own page).
+- Buttons are solid violet (`--btn-fill` / `--btn`, `#a97af2`). No gradients on buttons; the gradient is for the orb only.
 - `tools/elevenlabs-agents.js --update | --check`: pushes the agent prompts to ElevenLabs (key is proxy-injected in
   Claude sessions). `reference/elevenlabs-agents.json` is its snapshot.
 

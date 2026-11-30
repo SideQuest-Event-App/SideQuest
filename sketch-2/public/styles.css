@@ -57,7 +57,8 @@
   --white: #ffffff;
   --ink-40: rgba(19, 16, 27, 0.4);
   --ink-60: rgba(19, 16, 27, 0.6);
-  --gradient: linear-gradient(96deg, #a97af2 0%, #c98adf 55%, #f28dc8 100%); /* Signature/Gradient */
+  --gradient: linear-gradient(96deg, #a97af2 0%, #c98adf 55%, #f28dc8 100%); /* Signature/Gradient: the orb and progress only, never a button */
+  --btn-fill: #a97af2; /* Buttons are one solid violet, no gradient */
   --duo: none; /* photos and posters are shown exactly as posted: never recoloured (only resized and cropped) */
   --scrim: linear-gradient(180deg, rgba(19, 16, 27, 0) 20%, rgba(19, 16, 27, 0.6) 60%, rgba(19, 16, 27, 0.94) 100%); /* Image/Scrim bottom */
   --shadow-card: 0 4px 16px rgba(19, 16, 27, 0.1); /* Elevation/1 · Card */
@@ -280,7 +281,7 @@ h1, h2, h3 { margin: 0; font-weight: inherit; }
 .icon-btn.s .ic { width: 20px; height: 20px; }
 .icon-btn.outline { background: none; border: 1px solid var(--border-default); }
 .icon-btn.ghost { background: none; }
-.icon-btn.primary { background: var(--gradient); color: var(--text-on-action); }
+.icon-btn.primary { background: var(--btn-fill); color: var(--text-on-action); }
 .icon-btn.glass { background: var(--ink-40); color: var(--white); }
 /* Count badge (pink, mono digits), pinned to an icon button's corner */
 .count-badge, .dot { display: inline-flex; align-items: center; justify-content: center; height: 18px; min-width: 18px; padding: 0 6px; border-radius: var(--r-full); background: var(--hot-fill); color: var(--text-on-action); font-family: var(--font-mono); font-weight: 500; font-size: 12px; line-height: 16px; }
@@ -297,7 +298,7 @@ h1, h2, h3 { margin: 0; font-weight: inherit; }
 /* ---------- Buttons (Primary / Secondary / Social / Hot / Outline / Ghost; L 52, M 44, S 34) ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-sm); height: 52px; padding: 0 var(--sp-2xl); border-radius: var(--r-full); font-weight: 600; font-size: 14px; line-height: 18px; white-space: nowrap; width: 100%; flex: none; }
 .btn .ic { width: 20px; height: 20px; }
-.btn-primary { background: var(--gradient); color: var(--text-on-action); }
+.btn-primary { background: var(--btn-fill); color: var(--text-on-action); }
 .btn-secondary { background: var(--action-primary-tint); border: 1.5px solid var(--action-primary-edge); color: var(--action-primary-text); }
 .btn-social { background: var(--social-fill); color: var(--text-on-action); }
 .btn-hot { background: var(--hot-fill); color: var(--text-on-action); }
@@ -667,7 +668,7 @@ input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
 .landing-copy { display: flex; flex-direction: column; gap: 18px; padding: 0 var(--sp-2xl); position: relative; z-index: 2; }
 .landing-actions { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px var(--sp-2xl) var(--sp-2xl); }
 .slider { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; height: 60px; padding: 0 6px; border-radius: var(--r-full); background: var(--bg-raised); font-weight: 600; font-size: 14px; line-height: 18px; touch-action: none; user-select: none; overflow: hidden; }
-.slider .handle { width: 48px; height: 48px; border-radius: 50%; background: var(--gradient); color: var(--text-on-action); display: grid; place-items: center; flex: none; position: relative; z-index: 1; cursor: grab; }
+.slider .handle { width: 48px; height: 48px; border-radius: 50%; background: var(--btn-fill); color: var(--text-on-action); display: grid; place-items: center; flex: none; position: relative; z-index: 1; cursor: grab; }
 .slider .handle .ic { width: 22px; height: 22px; }
 .slider .text { flex: 1; }
 .slider .chev { width: 18px; height: 18px; color: var(--text-secondary); margin-right: 10px; }
@@ -930,7 +931,7 @@ input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
 .bubble.system { align-self: center; background: none; color: var(--text-tertiary); font-size: 12px; }
 .composer { display: flex; gap: 8px; align-items: center; height: 52px; padding: 0 6px 0 16px; border-radius: var(--r-full); background: var(--input-fill); border: 1px solid var(--input-border); }
 .composer input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 0; border-radius: 0; }
-.composer .icon-btn { width: 40px; height: 40px; background: var(--gradient); color: var(--text-on-action); }
+.composer .icon-btn { width: 40px; height: 40px; background: var(--btn-fill); color: var(--text-on-action); }
 
 /* ---------- Sidequests: quest log, calendar, event day, chat, check-in, rate, memories, Wrapped (Figma: 20 to 27) ---------- */
 .seg > button .dot { margin-left: 6px; vertical-align: 1px; }
@@ -1352,7 +1353,7 @@ a.tab { text-decoration: none; }
 .mode-picks { display: flex; flex-direction: column; gap: 12px; }
 .mode-pick { display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 88px; padding: 16px 20px; border-radius: 22px; text-align: left; background: rgba(29, 24, 40, 0.82); box-shadow: inset 0 0 0 1.5px var(--border-default); color: var(--text-primary); transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1); }
 .mode-pick:active { transform: scale(0.98); }
-.mode-pick.pri { background: var(--gradient); box-shadow: none; color: var(--text-on-action); }
+.mode-pick.pri { background: var(--btn-fill); box-shadow: none; color: var(--text-on-action); }
 .mode-t { font-weight: 600; font-size: 20px; line-height: 26px; }
 .mode-s { font-size: 14px; line-height: 20px; color: var(--text-secondary); }
 .mode-pick.pri .mode-s { color: #2a1d3d; }
@@ -1376,7 +1377,7 @@ a.tab { text-decoration: none; }
 .task-bar .tk-n.ok, .task-bar .tk-ok { color: var(--status-success); }
 .task-bar b { font-weight: 600; font-size: 14px; line-height: 18px; color: var(--text-primary); overflow-wrap: anywhere; }
 .task-bar .tk-b { flex: none; min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: var(--r-full); background: var(--bg-raised); color: var(--text-primary); font-weight: 600; font-size: 13px; white-space: nowrap; text-align: center; }
-.task-bar .tk-b.pri { background: var(--gradient); color: var(--text-on-action); }
+.task-bar .tk-b.pri { background: var(--btn-fill); color: var(--text-on-action); }
 .task-bar .tk-b:focus-visible { outline: 2px solid var(--text-accent); outline-offset: 2px; }
 .task-bar .tk-go { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
 

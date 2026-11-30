@@ -595,9 +595,11 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
       assert.strictEqual((await page.textContent(".mode-h")).trim(), "Are you demoing SideQuest or testing it?");
       assert(!(await page.$("#boot .b-in")), "the headline went");
       assert(await page.$("#boot .b-lights"), "on the same lights (the loader's own layer)");
-      const picks = await page.$$eval(".mode-pick", (bs) => bs.map((b) => ({ t: b.querySelector(".mode-t").textContent, bg: getComputedStyle(b).backgroundImage, h: b.getBoundingClientRect().height, w: b.getBoundingClientRect().width })));
+      const picks = await page.$$eval(".mode-pick", (bs) => bs.map((b) => ({ t: b.querySelector(".mode-t").textContent, bg: getComputedStyle(b).backgroundImage, fill: getComputedStyle(b).backgroundColor, h: b.getBoundingClientRect().height, w: b.getBoundingClientRect().width })));
       assert.deepStrictEqual(picks.map((p) => p.t), ["Demoing", "Testing"]);
-      assert(/gradient/.test(picks[0].bg) && !/gradient/.test(picks[1].bg), "the gradient is on the primary choice only");
+      assert(picks.every((p) => !/gradient/.test(p.bg)), "no gradient on either choice");
+      assert.strictEqual(picks[0].fill, "rgb(169, 122, 242)", "the primary choice is solid violet");
+      assert.notStrictEqual(picks[1].fill, picks[0].fill, "the other choice isn't");
       assert(picks.every((p) => p.h >= 44 && p.w >= 44));
       assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
       const type = await page.$$eval("#boot .b-q *", (els) => els.map((e) => getComputedStyle(e)).map((c) => [c.fontWeight, parseFloat(c.fontSize)]));
@@ -1036,7 +1038,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
       const link = await page.$eval(".mode-signin", (b) => { const r = b.getBoundingClientRect(); const c = getComputedStyle(b); return { text: b.textContent.trim(), h: r.height, w: r.width, bg: c.backgroundImage, size: parseFloat(c.fontSize), weight: c.fontWeight, below: r.top >= document.querySelector(".mode-picks").getBoundingClientRect().bottom }; });
       assert.strictEqual(link.text, "Sign in or create an account");
       assert(link.h >= 44 && link.w >= 44, "a 44 px target");
-      assert(!/gradient/.test(link.bg), "no gradient: that's the primary choice's");
+      assert(!/gradient/.test(link.bg), "no gradient");
       assert(link.below, "under the two choices");
       assert(link.size >= 12 && ["400", "500", "600"].includes(link.weight));
       assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
@@ -1123,7 +1125,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
       assert.deepStrictEqual(look.small, [], "44 px targets");
       assert.deepStrictEqual(look.tiny, [], "text 12 px or larger");
       assert(look.weights.every((w) => ["400", "500", "600"].includes(w)), `weights ${look.weights}`);
-      assert.strictEqual(look.grad, 1, "the gradient only on the primary button");
+      assert.strictEqual(look.grad, 0, "no gradient on any button");
       assert(look.overflow <= 0, "no sideways scroll");
       await page.screenshot({ path: path.join(ACC_SHOTS, "study-checklist.png"), fullPage: true });
       await page.click("#panel-task1 [data-task-start='1']");
