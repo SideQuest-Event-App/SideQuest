@@ -2083,6 +2083,12 @@ db.load().then(() => sidekick.init({ events: () => db.data.events })).then(() =>
   const late = freshness.staleWarning(freshness.importAge(db.data.eventsImportedAt), db.eventsSource && sourceName(db.eventsSource.from));
   if (late) console.warn(late);
   track("server_start", { aiMode: m, events: db.data.events.length });
+  // Memory in the server log every 10 minutes ("[mem]"), so a host's memory warning can be traced: a steady climb is a
+  // leak, a jump is one heavy moment. Set NODE_OPTIONS=--max-old-space-size=<MB> on small hosts (see README).
+  const mb = (n) => Math.round(n / 1048576);
+  const memLine = () => { const u = process.memoryUsage(); console.log(`[mem] rss=${mb(u.rss)}MB heap=${mb(u.heapUsed)}/${mb(u.heapTotal)}MB external=${mb(u.external)}MB events=${db.data.events.length}`); };
+  memLine();
+  setInterval(memLine, Number(process.env.MEM_LOG_MINUTES || 10) * 60 * 1000).unref();
   // An import lands in the events table (and Storage); look for a new one every hour
   setInterval(() => db.checkImport().then((took) => {
     if (took) console.log(`New import loaded (${db.data.eventsImportedAt})`);
