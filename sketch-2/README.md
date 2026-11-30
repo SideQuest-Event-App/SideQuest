@@ -120,6 +120,7 @@ Each person who opens it and taps Start is a new crew. The page is a checklist: 
 - The downloads: one row per call (`/api/sk/study/export?key=<key>`), one row per tester for the voice preference (`&table=preferences`), and one row per tester with the account kind, internal id and consent flags (`&table=testers`), and one row per tester with their questionnaire answers (`&table=questionnaire`). They open in Excel or Google Sheets.
 - For synthetic test users (the generator isn't built yet): `/api/sk/study/aggregate?key=<key>` gives counts per answer over testers who ticked the synthetic box, finished and weren't removed. Never one person's answers, and nothing at all under 10 such testers.
 - No names, transcripts, voices or private answers (budget, places to avoid) are ever stored or exported.
+- **Start over** (bottom of the results page): "Delete all results so far" permanently deletes every session recorded until then, their study profiles and any synthetic data, and restarts the voice assignment. It needs the study key and typing DELETE. Use it to clear the team's own test runs before real testers.
 - The raw data is `data/sidekick-study.json` on the server, also copied to Supabase Storage when Supabase is set up. Render wipes its disk on every deploy, so set up Supabase before the study starts.
 
 **Settings on Render** (Environment):

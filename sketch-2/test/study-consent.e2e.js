@@ -587,6 +587,43 @@ async function inproc(S, method, p, body) {
       S._test.setClock(null);
     });
 
+    await test("Start over: the results page's Delete all results so far (study key, typed DELETE) removes every session and study profile recorded until now", async () => {
+      const a = await apiTester();
+      const b = await apiTester({ finish: false });
+      assert((await exportJSON()).testers.some((r) => r.session === a.sid), "a's results are there first");
+      // The server needs the key and the typed word
+      assert.strictEqual((await post("/api/sk/study/clear", { confirm: "DELETE" })).status, 401, "no key");
+      const clear = (body, key = KEY) => fetch(`${base}/api/sk/study/clear`, { method: "POST", headers: { "content-type": "application/json", "x-study-key": key }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => ({})) }));
+      assert.strictEqual((await clear({ confirm: "DELETE" }, "wrong-key")).status, 401, "wrong key");
+      assert.strictEqual((await clear({})).status, 400, "no DELETE typed");
+      assert.strictEqual((await getJSON(`/api/sk/study/clear?key=${KEY}`)).status, 405, "never by a plain link");
+      // The button on the results page
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+      const rp = await ctx.newPage();
+      await rp.goto(`${base}/study/results`);
+      await rp.fill("#key", KEY);
+      await rp.click("#keyForm [type=submit]");
+      await rp.waitForSelector("#clearAll");
+      let asked = 0;
+      rp.on("dialog", (d) => { asked++; d.type() === "prompt" ? d.accept("DELETE") : d.accept(); });
+      await rp.click("#clearAll");
+      for (let i = 0; i < 50 && asked < 2; i++) await wait(100);
+      assert.strictEqual(asked, 2, "the confirm, then the done message");
+      await ctx.close();
+      const ex = await exportJSON();
+      assert.deepStrictEqual([ex.calls.length, ex.preferences.length, ex.testers.length, ex.questionnaire.length, ex.tasks.length], [0, 0, 0, 0, 0], "every table is empty");
+      const sum = (await getJSON(`/api/sk/study/summary?key=${KEY}`)).body;
+      assert.deepStrictEqual([sum.sessions, sum.assigned.AB, sum.assigned.BA, sum.preference.testers], [0, 0, 0, 0]);
+      assert.strictEqual(await accountExists(a.profile), false, "study profiles are deleted");
+      assert.strictEqual(await accountExists(b.profile), false);
+      assert.strictEqual((await a.sp("final", { keep: 1, seq: 5 })).status, 404, "old study links are gone");
+      const saved = await fileUntil((d) => !Object.keys(d.sessions).length && d.purgedAt, "the cleared file");
+      assert(saved.purgedAt > 0, "anything older than now is ignored from here on");
+      // New testers start fresh
+      const c = await apiTester();
+      assert((await exportJSON()).testers.some((r) => r.session === c.sid), "a new tester is recorded");
+    });
+
     await test("The date sweep: after 2026-12-31 23:59 Toronto time everything goes (study data, test accounts, synthetic data); nothing before", async () => {
       const file = path.join(tmp, "inproc-date.json");
       const synth = path.join(tmp, "inproc-date-synth.json");

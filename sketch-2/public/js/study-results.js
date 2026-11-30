@@ -52,7 +52,19 @@
         <a class="btn out" href="/api/sk/study/export?key=${k}&table=preferences">Preferences (CSV, one row per tester)</a>
         <a class="btn out" href="/api/sk/study/export?key=${k}&table=questionnaire">Questionnaire (CSV, one row per tester)</a>
         <a class="btn out" href="/api/sk/study/export?key=${k}&table=tasks">Tasks (CSV, one row per tester per task)</a>
-        <a class="btn out" href="/api/sk/study/aggregate?key=${k}">Questionnaire and task distributions for synthetic data (JSON, needs 10 or more testers)</a></div></section>`;
+        <a class="btn out" href="/api/sk/study/aggregate?key=${k}">Questionnaire and task distributions for synthetic data (JSON, needs 10 or more testers)</a></div></section>
+      <section class="fact" id="startOver"><h2>Start over</h2>
+        <p class="muted">Deletes every result recorded so far (${data.sessions} crews), their study profiles and any synthetic data, and starts the voice assignment again. Use it to clear the team's own test runs before real testers. This can't be undone.</p>
+        <div class="btns"><button class="btn out" type="button" id="clearAll">Delete all results so far</button></div></section>`;
+    document.getElementById("clearAll").addEventListener("click", async () => {
+      const typed = prompt(`This permanently deletes all ${data.sessions} crews' results. Type DELETE to confirm.`);
+      if (typed !== "DELETE") return;
+      const r = await fetch("/api/sk/study/clear", { method: "POST", headers: { "content-type": "application/json", "x-study-key": key }, body: JSON.stringify({ confirm: "DELETE" }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return alert(d.error || "Couldn't delete the results.");
+      alert(`Deleted ${d.cleared} crews' results. Testing starts fresh.`);
+      load(key);
+    });
   }
   document.getElementById("keyForm").addEventListener("submit", (e) => { e.preventDefault(); if (keyInput.value) load(keyInput.value); });
   if (keyInput.value) load(keyInput.value);

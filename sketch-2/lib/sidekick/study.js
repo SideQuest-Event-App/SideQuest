@@ -620,6 +620,14 @@ async function purgeAll() {
   data.purgedAt = now();
   await flush();
 }
+// The team starting over (the results page's "Delete all results so far", with the study key): every session, test
+// account and synthetic file recorded until now goes, the A/B assignment starts again from zero, and anything older
+// than now is ignored even if a stale copy turns up later (purgedAt).
+async function clearAll() {
+  await purgeAll();
+  data.assigned = 0;
+  await flush();
+}
 let sweeping = null;
 // On start and hourly: the deletion date first, then abandoned sessions (and any removal not yet deleted)
 function sweep() {
@@ -884,7 +892,7 @@ async function handle(req, res, url, { readBody, sendJSON }) {
       await sweep();
       return sendJSON(res, 410, { error: "The study has ended, and all its data has been deleted.", ended: true });
     }
-    if (parts[3] === "export" || parts[3] === "summary" || parts[3] === "aggregate") {
+    if (parts[3] === "export" || parts[3] === "summary" || parts[3] === "aggregate" || parts[3] === "clear") {
       const key = process.env.SIDEKICK_STUDY_KEY;
       const given = url.searchParams.get("key") || req.headers["x-study-key"] || "";
       if (!key) return sendJSON(res, 403, { error: "Results are locked. Set SIDEKICK_STUDY_KEY on the server to open them." });
@@ -892,6 +900,15 @@ async function handle(req, res, url, { readBody, sendJSON }) {
       const b = Buffer.from(key);
       const ok = a.length === b.length && crypto.timingSafeEqual(a, b);
       if (!ok) return sendJSON(res, 401, { error: "Wrong or missing study key." });
+      if (parts[3] === "clear") {
+        if (req.method !== "POST") return sendJSON(res, 405, { error: "Not allowed." });
+        const body = await readBody(req);
+        if (body.confirm !== "DELETE") return sendJSON(res, 400, { error: "Type DELETE to confirm." });
+        const n = Object.keys(data.sessions).length;
+        await clearAll();
+        console.log(`[study] all results cleared with the study key (${n} sessions)`);
+        return sendJSON(res, 200, { cleared: n });
+      }
       if (parts[3] === "summary") return sendJSON(res, 200, summary());
       if (parts[3] === "aggregate") {
         const agg = aggregate();
@@ -1128,4 +1145,4 @@ async function handle(req, res, url, { readBody, sendJSON }) {
   }
 }
 
-module.exports = { handle, flush, init, sweep, ARMS, ORDERS, QUESTIONS, PARTS, TASKS, BOT_NAMES, _test: { studySettingsFrom, lineBookOf, binomial, scrub, summary, callRows, preferenceRows, testerRows, questionnaireRows, taskRows, aggregate, load, vibesFrom, quizFor, live, consentOf, cleanAnswer, CODE_CHARS, deleteAfter, setClock: (fn) => { clock = fn || (() => Date.now()); }, data: () => data, reset: () => { data = null; } } };
+module.exports = { handle, flush, init, sweep, clearAll, ARMS, ORDERS, QUESTIONS, PARTS, TASKS, BOT_NAMES, _test: { studySettingsFrom, lineBookOf, binomial, scrub, summary, callRows, preferenceRows, testerRows, questionnaireRows, taskRows, aggregate, load, vibesFrom, quizFor, live, consentOf, cleanAnswer, CODE_CHARS, deleteAfter, setClock: (fn) => { clock = fn || (() => Date.now()); }, data: () => data, reset: () => { data = null; } } };
