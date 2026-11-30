@@ -162,6 +162,8 @@ const PRIVATE = /\$\s?\d|\bdollars?\b|\bbucks\b|\btwenty\b|\bthirty\b|under \$|e
       assert.strictEqual(first.v.card, null, "no question card while it thinks");
       await until(() => A.room.picks && A.room.picks.length, 8000, "the picks");
       await A.ask;
+      // The picks reach this phone's stream a moment after the server has them (slower on a busy CI machine)
+      await until(() => w.views.some((x) => x.v.picks && x.v.picks.length), 3000, "the picks on the stream");
       w.stop();
       A.views = w.views;
       A.startedAt = startedAt;
