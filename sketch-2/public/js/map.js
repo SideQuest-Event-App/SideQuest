@@ -150,7 +150,27 @@
       const key = `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
       (cells.get(key) || cells.set(key, []).get(key)).push(n);
     }
-    for (const group of cells.values()) {
+    // Groups from neighbouring cells can land on top of each other (a 44px button each), so one would cover the
+    // other's tap: merge any two (groups or lone pins) whose middles are closer than CELL px, until none are
+    const near = [...cells.values()].map((g) => {
+      const pts = g.map((n) => project(+n.dataset.lat, +n.dataset.lng));
+      return { g, x: pts.reduce((t, p) => t + p[0], 0) / pts.length, y: pts.reduce((t, p) => t + p[1], 0) / pts.length };
+    });
+    for (let merged = true; merged;) {
+      merged = false;
+      for (let i = 0; i < near.length && !merged; i++) {
+        for (let j = i + 1; j < near.length; j++) {
+          const a = near[i], b = near[j];
+          if (Math.hypot(a.x - b.x, a.y - b.y) >= CELL) continue;
+          const na = a.g.length, nb = b.g.length;
+          near[i] = { g: [...a.g, ...b.g], x: (a.x * na + b.x * nb) / (na + nb), y: (a.y * na + b.y * nb) / (na + nb) };
+          near.splice(j, 1);
+          merged = true;
+          break;
+        }
+      }
+    }
+    for (const { g: group } of near) {
       if (group.length < 2) continue;
       const lat = group.reduce((t, n) => t + +n.dataset.lat, 0) / group.length;
       const lng = group.reduce((t, n) => t + +n.dataset.lng, 0) / group.length;

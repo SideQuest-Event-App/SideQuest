@@ -188,6 +188,9 @@ function contrast(a, b) {
       await page.waitForSelector(".map-cluster");
       const groups = await page.$$eval(".map-cluster", (cs) => cs.map((c) => ({ n: Number(c.textContent), label: c.getAttribute("aria-label"), w: c.getBoundingClientRect().width, h: c.getBoundingClientRect().height })));
       assert(groups.length >= 1 && groups.every((g) => g.n >= 2 && /pins here.*Zoom in/.test(g.label) && g.w >= 44 && g.h >= 44), JSON.stringify(groups));
+      // No group covers another (each must be tappable)
+      const overlaps = await page.$$eval(".map-cluster", (cs) => { const r = cs.map((c) => c.getBoundingClientRect()); let n = 0; for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (r[i].left < r[j].right && r[j].left < r[i].right && r[i].top < r[j].bottom && r[j].top < r[i].bottom) n++; return n; });
+      assert.strictEqual(overlaps, 0, "no two groups overlap");
       const hidden = await page.locator(".map-pin2.in-cluster").count();
       assert.strictEqual(hidden, groups.reduce((t, g) => t + g.n, 0), "every grouped pin is hidden behind its group");
       await page.screenshot({ path: path.join(SHOTS, "grouped-375.png") });
