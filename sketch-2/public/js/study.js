@@ -13,7 +13,7 @@
   let tid = sid ? store.get(`study:${sid}:tid`) : null;
   let view = null;
   let open = null; // which step's panel is open
-  const draft = { 1: {}, 2: {}, final: { page: 1, why: "", change: "", planNow: "", leanWhy: "", fitWhy: "", newTo: "", shareWhy: "" } };
+  const draft = { 1: {}, 2: {}, final: { page: 1, why: "", change: "", planNow: "", leanWhy: "", fitWhy: "", newTo: "", shareWhy: "", look: null, lookWhy: "", lookOrder: null, lookOpened: [] } };
 
   let toastTimer;
   function toast(msg) {
@@ -448,9 +448,24 @@
   // ---------- The final questions (a screen of their own, after both calls) ----------
   const USE = [["discover", "Discover"], ["map", "Map"], ["squads", "Squads"], ["plan", "Plan with Sidekick"], ["profile", "Profile"]];
   // Two short screens: 1 "About Sidekick", 2 "You and the app". Ratings are needed before Next / Send; typed answers are optional.
-  const FINAL_TEXT = ["why", "planNow", "leanWhy", "fitWhy", "newTo", "shareWhy", "change"];
+  const FINAL_TEXT = ["why", "planNow", "leanWhy", "fitWhy", "newTo", "shareWhy", "change", "lookWhy"];
   const PAGE1 = ["keep", "seq", "lean", "comfort"];
   const PAGE2 = ["fit", "use", "share"];
+  // Screen 3, "The look": the design directions from the Figma art direction page and the app as it is, shown as
+  // Look A–D in an order shuffled for each tester (names stay off screen so they don't sway the vote). Two screens each.
+  const LOOKS = ["violet-night", "paper-yellow", "tomato-glow", "current"];
+  const LOOK_SHOTS = ["Discover", "Event page"];
+  const lookImg = (k, i) => `/img/looks/${k}-${i + 1}.jpg`;
+  function lookOrder() {
+    const d = draft.final;
+    if (!d.lookOrder) {
+      const a = LOOKS.slice();
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      d.lookOrder = a;
+    }
+    return d.lookOrder;
+  }
+  const lookLetter = (k) => "ABCD"[lookOrder().indexOf(k)];
   function finalScreen() {
     const d = draft.final;
     const q = (label, inner) => `<div class="likert fq" role="group" aria-label="${esc(label)}"><p>${esc(label)}</p>${inner}</div>`;
@@ -458,10 +473,11 @@
         <div class="ends" aria-hidden="true"><span>${esc(lo)}</span><span>${esc(hi)}</span></div>`;
     const text = (k, label, rows = 2, ph = "") => `<label class="f">${esc(label)}<textarea class="in" id="${k}" data-ft="${k}" maxlength="300" rows="${rows}"${ph ? ` placeholder="${esc(ph)}"` : ""}>${esc(d[k])}</textarea></label>`;
     const hint = '<p class="small fq-hint">Please don\'t include names or contact details in your answers.</p>';
-    const dots = `<span class="fq-dots" aria-hidden="true"><i class="on"></i><i${d.page === 2 ? ' class="on"' : ""}></i></span>`;
+    const dots = `<span class="fq-dots" aria-hidden="true">${[1, 2, 3].map((n) => `<i${(d.page || 1) >= n ? ' class="on"' : ""}></i>`).join("")}</span>`;
+    if (d.page === 3) return lookScreen(text, hint, dots);
     if (d.page !== 2) {
       app.innerHTML = `${endBar("last questions")}
-      <div class="fq-head"><span class="small fq-step">Last questions · 1 of 2</span>${dots}</div>
+      <div class="fq-head"><span class="small fq-step">Last questions · 1 of 3</span>${dots}</div>
       <h1 class="final-t">About Sidekick</h1>
       <form class="stack" data-final="1">
       ${q("Which voice would you keep?", `<div class="keep">${[1, 2].map((x) => `<button type="button" data-keep="${x}" aria-pressed="${d.keep === x}">Voice ${x}</button>`).join("")}</div>`)}
@@ -479,7 +495,7 @@
     }
     app.innerHTML = `${endBar("last questions")}
       <div class="fq-head"><button class="icon-btn fq-back" type="button" id="finalBack" aria-label="Back to the first questions">‹</button>${dots}</div>
-      <span class="small fq-step">Last questions · 2 of 2</span>
+      <span class="small fq-step">Last questions · 2 of 3</span>
       <h1 class="final-t">You and the app</h1>
       <form class="stack" data-final="2">
       ${q("How well did the events and places shown match your taste?", five("fit", "Not at all", "Very well"))}
@@ -490,8 +506,91 @@
       ${text("shareWhy", "How so? (optional)")}
       ${text("change", "One thing you'd change? (optional)", 3)}
       ${hint}
-      <button class="btn pri" type="submit" ${PAGE1.every((k) => d[k]) && PAGE2.every((k) => d[k]) ? "" : "disabled"}>Send</button></form>`;
+      <button class="btn pri" type="button" id="finalNext" ${PAGE1.every((k) => d[k]) && PAGE2.every((k) => d[k]) ? "" : "disabled"}>Next</button></form>`;
   }
+  function lookScreen(text, hint, dots) {
+    const d = draft.final;
+    const card = (k) => {
+      const L = lookLetter(k);
+      const on = d.look === k;
+      return `<div class="look-card${on ? " on" : ""}">
+        <button type="button" class="look-pick" data-look="${k}" role="radio" aria-checked="${on}" aria-label="Look ${L}${k === "current" ? ", the one you just used" : ""}">
+          <img src="${lookImg(k, 0)}" alt="" loading="lazy">
+          <span class="look-lb"><span><b>Look ${L}</b>${k === "current" ? "<small>the one you just used</small>" : ""}</span><span class="look-rd" aria-hidden="true">${on ? "✓" : ""}</span></span>
+        </button>
+        <button type="button" class="look-zoom" data-lookzoom="${k}" aria-label="See Look ${L} full size">⤢</button></div>`;
+    };
+    app.innerHTML = `${endBar("last questions")}
+      <div class="fq-head"><button class="icon-btn fq-back" type="button" id="finalBack" aria-label="Back to the previous questions">‹</button>${dots}</div>
+      <span class="small fq-step">Last questions · 3 of 3</span>
+      <h1 class="final-t">The look</h1>
+      <form class="stack" data-final="3">
+      <div class="likert fq"><p id="lookQ">We're choosing SideQuest's look. Which would you want?</p><p class="small">Tap ⤢ to see a look full size.</p></div>
+      <div class="look-grid" role="radiogroup" aria-labelledby="lookQ">${lookOrder().map(card).join("")}</div>
+      ${d.look ? text("lookWhy", "Why that one? (optional)") + hint : ""}
+      <button class="btn pri" type="submit" ${PAGE1.every((k) => d[k]) && PAGE2.every((k) => d[k]) && d.look ? "" : "disabled"}>Send</button></form>`;
+  }
+  // Full size: one look at a time, its two screens on tabs, arrows to the next look, Choose to pick it
+  const lookView = { k: null, shot: 0, from: null };
+  function openLook(k, shot = 0) {
+    const d = draft.final;
+    if (!d.lookOpened.includes(k)) d.lookOpened.push(k);
+    lookView.k = k;
+    lookView.shot = shot;
+    let w = document.getElementById("lookView");
+    if (!w) {
+      lookView.from = document.activeElement;
+      w = document.createElement("div");
+      w.id = "lookView";
+      w.className = "look-view";
+      w.setAttribute("role", "dialog");
+      w.setAttribute("aria-modal", "true");
+      document.body.appendChild(w);
+      app.setAttribute("inert", "");
+    }
+    const L = lookLetter(k);
+    w.setAttribute("aria-label", `Look ${L}, full size`);
+    w.innerHTML = `<div class="lv-top"><span><b>Look ${L}</b><small>${k === "current" ? "The one you just used · " : ""}2 screens · swipe or tap</small></span><button type="button" class="icon-btn lv-x" data-lv-close aria-label="Close">✕</button></div>
+      <div class="lv-tabs" role="tablist">${LOOK_SHOTS.map((t, i) => `<button type="button" role="tab" aria-selected="${i === shot}" data-lv-shot="${i}">${t}</button>`).join("")}</div>
+      <div class="lv-img"><img src="${lookImg(k, shot)}" alt="Look ${L}, ${LOOK_SHOTS[shot]} screen">
+        <button type="button" class="lv-step prev" data-lv-step="-1" aria-label="Previous look">‹</button><button type="button" class="lv-step next" data-lv-step="1" aria-label="Next look">›</button></div>
+      <button type="button" class="btn pri" data-lv-choose>Choose Look ${L}</button>`;
+    const x = w.querySelector(".lv-x");
+    if (x && !w.contains(document.activeElement)) x.focus();
+  }
+  function closeLook() {
+    const w = document.getElementById("lookView");
+    if (w) w.remove();
+    app.removeAttribute("inert");
+    lookView.k = null;
+    finalScreen();
+    const back = lookView.from && lookView.from.dataset ? app.querySelector(`[data-lookzoom="${lookView.from.dataset.lookzoom}"]`) : null;
+    if (back) back.focus();
+  }
+  document.addEventListener("click", (e) => {
+    const w = document.getElementById("lookView");
+    if (!w || !w.contains(e.target)) return;
+    if (e.target.closest("[data-lv-close]")) return closeLook();
+    const tab = e.target.closest("[data-lv-shot]");
+    if (tab) return openLook(lookView.k, Number(tab.dataset.lvShot));
+    const step = e.target.closest("[data-lv-step]");
+    if (step) { const o = lookOrder(); return openLook(o[(o.indexOf(lookView.k) + Number(step.dataset.lvStep) + o.length) % o.length], lookView.shot); }
+    if (e.target.closest("[data-lv-choose]")) { draft.final.look = lookView.k; closeLook(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!document.getElementById("lookView")) return;
+    if (e.key === "Escape") closeLook();
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") openLook(lookView.k, e.key === "ArrowRight" ? 1 : 0);
+  });
+  // A sideways swipe on the picture switches between its two screens
+  let swipeX = null;
+  document.addEventListener("touchstart", (e) => { swipeX = e.target.closest && e.target.closest(".lv-img") ? e.touches[0].clientX : null; }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (swipeX == null || !lookView.k) return;
+    const dx = e.changedTouches[0].clientX - swipeX;
+    swipeX = null;
+    if (Math.abs(dx) > 40) openLook(lookView.k, dx < 0 ? 1 : 0);
+  }, { passive: true });
 
   function callPanel(n) {
     const c = view.calls[n];
@@ -746,8 +845,13 @@
     }
     const keep = t.closest("[data-keep]");
     if (keep) { draft.final.keep = Number(keep.dataset.keep); finalScreen(); return; }
+    const pick = t.closest("[data-look]");
+    if (pick) { draft.final.look = pick.dataset.look; finalScreen(); const again = app.querySelector(`[data-look="${pick.dataset.look}"]`); if (again) again.focus(); return; }
+    const zoom = t.closest("[data-lookzoom]");
+    if (zoom) return void openLook(zoom.dataset.lookzoom);
     if (t.closest("#finalNext") || t.closest("#finalBack")) {
-      draft.final.page = t.closest("#finalNext") ? 2 : 1;
+      const p = draft.final.page || 1;
+      draft.final.page = t.closest("#finalNext") ? Math.min(3, p + 1) : Math.max(1, p - 1);
       finalScreen();
       window.scrollTo(0, 0);
       const h = app.querySelector(".final-t");
@@ -794,6 +898,7 @@
       if (form.dataset.survey) view = await post("survey", { n: Number(form.dataset.survey), ...draft[form.dataset.survey] });
       else {
         const { page, ...answers } = draft.final;
+        answers.lookOrder = lookOrder();
         view = await post("final", answers);
         appUser.giveBack(view.you.profile); // done with the app as the study profile
         window.scrollTo(0, 0);

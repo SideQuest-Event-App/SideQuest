@@ -68,6 +68,10 @@ const TASKS = [
 const STEPS = ["consent", ...TASKS.map((x) => `task${x.n}`), "call1", "call2", "survey"];
 const OUTCOMES = ["auto", "self", "stuck", "skipped"];
 const USE_MOST = ["discover", "map", "squads", "plan", "profile"];
+// "The look" (the last screen of the last questions): the design directions testers vote between, shown to them as
+// Look A–D in a shuffled order. The names here are what the results and exports use.
+const LOOKS = ["violet-night", "paper-yellow", "tomato-glow", "current"];
+const LOOK_NAMES = { "violet-night": "Violet Night", "paper-yellow": "Paper & Yellow", "tomato-glow": "Tomato Glow", current: "Current design" };
 const BOT_NAMES = ["Robin (practice)", "Jules (practice)"];
 const WAIT_FOR_HUMANS_MS = 25000; // practice friends answer anyway if the humans haven't after this long
 
@@ -731,7 +735,8 @@ function preferenceRows() {
       if (!t.final) continue;
       rows.push({ session: s.id, session_index: s.index, order: s.order, tester: t.n, ...accountCols(t), keep_voice: t.final.keep, keep_arm: t.final.keepArm, keep_persona: ARMS[t.final.keepArm], kept_first_heard: t.final.keep === 1, seq: t.final.seq, why: t.final.why || "", use_most: t.final.use || null, change: t.final.change || "",
         plan_now: t.final.planNow || "", lean_call_form: t.final.lean ?? null, lean_why: t.final.leanWhy || "", comfort_sharing: t.final.comfort ?? null,
-        taste_fit: t.final.fit ?? null, felt_off: t.final.fitWhy || "", new_to_toronto: t.final.newTo || "", share_likely: t.final.share ?? null, share_why: t.final.shareWhy || "" });
+        taste_fit: t.final.fit ?? null, felt_off: t.final.fitWhy || "", new_to_toronto: t.final.newTo || "", share_likely: t.final.share ?? null, share_why: t.final.shareWhy || "",
+        look_pick: t.final.look || null, look_order: (t.final.lookOrder || []).join(" "), look_opened: (t.final.lookOpened || []).join(" "), look_why: t.final.lookWhy || "" });
     }
   }
   return rows;
@@ -899,7 +904,11 @@ function summary() {
     new_to_toronto: texts((t) => t.final && t.final.newTo),
     share_why: texts((t) => t.final && t.final.shareWhy),
     change: texts((t) => t.final && t.final.change),
+    look_why: testers.filter((t) => t.final && t.final.look && t.final.lookWhy).map((t) => `${LOOK_NAMES[t.final.look]}: ${t.final.lookWhy}`).sort(),
   };
+  // The look: picks per design, and how often each was opened full size before picking
+  const looked = testers.filter((t) => t.final && t.final.look);
+  const look = { testers: looked.length, names: LOOK_NAMES, picks: Object.fromEntries(LOOKS.map((k) => [k, looked.filter((t) => t.final.look === k).length])), opened: Object.fromEntries(LOOKS.map((k) => [k, testers.filter((t) => t.final && (t.final.lookOpened || []).includes(k)).length])) };
   const seqCounts = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [n, prefs.filter((p) => p.seq === n).length]));
   const task2 = taskRows().filter((r) => r.task === 2 && r.time_answer).map((r) => ({ time: r.time_correct, cost: r.cost_correct, cost_answer: r.cost_answer }));
   const keepA = prefs.filter((p) => p.keep_arm === "A").length;
@@ -922,6 +931,7 @@ function summary() {
     funnel,
     questionnaire,
     comments,
+    look,
     seq_counts: seqCounts,
     task2_answers: task2,
     order_check: { kept_first_heard: keepFirst, kept_second_heard: prefs.length - keepFirst, p_value: binomial(keepFirst, prefs.length), keep_A_when_AB: prefs.filter((p) => p.order === "AB" && p.keep_arm === "A").length, keep_A_when_BA: prefs.filter((p) => p.order === "BA" && p.keep_arm === "A").length, testers_AB: prefs.filter((p) => p.order === "AB").length, testers_BA: prefs.filter((p) => p.order === "BA").length },
@@ -1183,7 +1193,11 @@ async function handle(req, res, url, { readBody, sendJSON }) {
       const r5 = (k) => int(body[k], 1, 5);
       t.final = { keep, keepArm, seq, why: scrub(body.why, s.id), use: USE_MOST.includes(body.use) ? body.use : null, change: scrub(body.change, s.id),
         planNow: scrub(body.planNow, s.id), lean: r5("lean"), leanWhy: scrub(body.leanWhy, s.id), comfort: r5("comfort"), fit: r5("fit"), fitWhy: scrub(body.fitWhy, s.id),
-        newTo: scrub(body.newTo, s.id), share: r5("share"), shareWhy: scrub(body.shareWhy, s.id), at: now() };
+        newTo: scrub(body.newTo, s.id), share: r5("share"), shareWhy: scrub(body.shareWhy, s.id),
+        look: LOOKS.includes(body.look) ? body.look : null,
+        lookOrder: Array.isArray(body.lookOrder) && body.lookOrder.length === LOOKS.length && LOOKS.every((k) => body.lookOrder.includes(k)) ? body.lookOrder.slice() : null,
+        lookOpened: Array.isArray(body.lookOpened) ? [...new Set(body.lookOpened.filter((k) => LOOKS.includes(k)))] : [],
+        lookWhy: scrub(body.lookWhy, s.id), at: now() };
       save(s);
       return sendJSON(res, 200, testerView(s, tid));
     }

@@ -474,13 +474,13 @@ const PLACES = [
       await p3.close();
     });
 
-    await test("The last questions, in two screens: About Sidekick (needs its ratings for Next), then You and the app; every answer is saved and exported", async () => {
+    await test("The last questions, in three screens: About Sidekick (needs its ratings for Next), You and the app, then The look (Look A–D, a pick needed); every answer is saved and exported", async () => {
       const nights = (await getJSON("/api/sk/nights")).body.nights.filter((n) => n.events > 0).slice(0, 2).map((n) => n.date);
       await bothCalls((a, b) => post(`/api/sk/study/${sid}/${a}`, { t: tid, ...b }), nights);
       await page.goto(`${base}/study?s=${sid}`);
       await page.waitForSelector("form[data-final='1']");
       assert.strictEqual(norm(await page.locator(".final-t").innerText()), "About Sidekick");
-      assert(/1 of 2/.test(await page.locator(".fq-step").innerText()));
+      assert(/1 of 3/.test(await page.locator(".fq-step").innerText()));
       assert(await page.locator("#endSession").isVisible(), "End session is on the last questions");
       const labels = (await page.locator(".likert.fq > p").allInnerTexts()).map(norm);
       assert.deepStrictEqual(labels, ["Which voice would you keep?", "Overall, how easy or hard was planning with Sidekick?", "For deciding with your group, which would you lean toward?", "How comfortable were you sharing your budget and dealbreakers with Sidekick?"]);
@@ -511,12 +511,56 @@ const PLACES = [
       await page.fill("#fitWhy", "Too many comedy shows");
       await page.click("[data-use='squads']");
       await page.fill("#newTo", "Discover, but it needs neighbourhood guides");
-      assert(await page.locator("form[data-final] [type=submit]").isDisabled(), "Send waits for every rating");
+      assert(await page.locator("#finalNext").isDisabled(), "Next waits for every rating");
       await page.click("[data-fq='share'][data-n='3']");
       await page.fill("#shareWhy", "Maybe, if friends are free");
       await page.fill("#change", "More late-night food places, $20 or less");
-      await layoutCheck(page, "last questions 2 of 2 at 375x667");
+      await layoutCheck(page, "last questions 2 of 3 at 375x667");
       await shot(page, "study-final-2.png");
+      // Screen 3, the look: Look A–D in a shuffled order, the design they used marked, a pick needed to Send
+      await page.click("#finalNext");
+      await page.waitForSelector("form[data-final='3']");
+      assert.strictEqual(norm(await page.locator(".final-t").innerText()), "The look");
+      const lookLabels = (await page.locator(".look-lb b").allInnerTexts()).map(norm);
+      assert.deepStrictEqual(lookLabels, ["Look A", "Look B", "Look C", "Look D"], "neutral labels");
+      const order = await page.$$eval("[data-look]", (els) => els.map((e) => e.dataset.look));
+      assert.deepStrictEqual([...order].sort(), ["current", "paper-yellow", "tomato-glow", "violet-night"], "all four looks");
+      assert(!/Violet|Yellow|Tomato/.test(await page.locator(".look-grid").innerText()), "no design names on screen");
+      assert(/the one you just used/.test(await page.locator(`.look-card:has([data-look='current'])`).innerText()), "the current design is marked");
+      assert(await page.locator("form[data-final] [type=submit]").isDisabled(), "Send waits for a pick");
+      const imgsOk = await page.$$eval(".look-pick img", (els) => els.every((i) => i.complete && i.naturalWidth > 0));
+      assert(imgsOk, "the look images load");
+      await layoutCheck(page, "the look at 375x667");
+      await shot(page, "study-final-3.png");
+      // Full size: tabs, arrows to the next look, Choose picks it
+      await page.click(`[data-lookzoom='${order[0]}']`);
+      await page.waitForSelector("#lookView [role=tab]");
+      assert(/Look A/.test(await page.locator("#lookView .lv-top").innerText()));
+      assert.strictEqual(await page.getAttribute("#lookView img", "src"), `/img/looks/${order[0]}-1.jpg`);
+      await page.click("#lookView [data-lv-shot='1']");
+      assert.strictEqual(await page.getAttribute("#lookView img", "src"), `/img/looks/${order[0]}-2.jpg`, "the event page tab");
+      await page.click("#lookView [data-lv-step='1']");
+      assert(/Look B/.test(await page.locator("#lookView .lv-top").innerText()), "the arrow steps to the next look");
+      await shot(page, "study-final-3-full.png");
+      await page.click("#lookView [data-lv-choose]");
+      await page.waitForSelector("#lookView", { state: "detached" });
+      assert.strictEqual(await page.getAttribute(`[data-look='${order[1]}']`, "aria-checked"), "true", "Choose picked Look B");
+      // Escape closes without picking; a tap on another card switches the pick
+      await page.click(`[data-lookzoom='${order[2]}']`);
+      await page.keyboard.press("Escape");
+      await page.waitForSelector("#lookView", { state: "detached" });
+      await page.click(`[data-look='${order[2]}']`);
+      assert.strictEqual(await page.getAttribute(`[data-look='${order[2]}']`, "aria-checked"), "true");
+      assert.strictEqual(await page.getAttribute(`[data-look='${order[1]}']`, "aria-checked"), "false");
+      await page.fill("#lookWhy", "Warm and friendly, call me on 416 555 0123");
+      // Back keeps screen 2's answers, Next comes back to the pick
+      await page.click("#finalBack");
+      await page.waitForSelector("form[data-final='2']");
+      assert.strictEqual(await page.inputValue("#change"), "More late-night food places, $20 or less");
+      await page.click("#finalNext");
+      await page.waitForSelector("form[data-final='3']");
+      assert.deepStrictEqual(await page.$$eval("[data-look]", (els) => els.map((e) => e.dataset.look)), order, "the same order after Back");
+      assert.strictEqual(await page.inputValue("#lookWhy"), "Warm and friendly, call me on 416 555 0123");
       await page.click("form[data-final] [type=submit]");
       await page.waitForSelector("#requestRemoval");
       const t = await record((t) => t.final);
@@ -525,6 +569,10 @@ const PLACES = [
       assert.deepStrictEqual([t.final.keep, t.final.seq, t.final.lean, t.final.comfort, t.final.fit, t.final.share], [2, 6, 2, 4, 4, 3]);
       assert(/group chat/.test(t.final.planNow) && /faster/.test(t.final.leanWhy) && /comedy/.test(t.final.fitWhy) && /neighbourhood/.test(t.final.newTo) && /friends are free/.test(t.final.shareWhy));
       assert.strictEqual(t.final.page, undefined, "the screen number isn't stored");
+      assert.strictEqual(t.final.look, order[2], "the pick is saved by name");
+      assert.deepStrictEqual(t.final.lookOrder, order, "the order they saw is saved");
+      assert.deepStrictEqual([...t.final.lookOpened].sort(), [order[0], order[1], order[2]].sort(), "which looks they opened full size");
+      assert(/Warm and friendly/.test(t.final.lookWhy) && !/555/.test(t.final.lookWhy), `the reason, scrubbed: ${t.final.lookWhy}`);
       assert.notStrictEqual(await page.evaluate(() => localStorage.getItem("sq2.user")), profile, "signed out of the study profile when finished");
     });
 
@@ -567,6 +615,8 @@ const PLACES = [
       const lq = await rp.locator("#lastQuestions").innerText();
       assert(/Call or form/.test(lq) && /neighbourhood guides/.test(lq) && /Why that voice/.test(lq), "last questions on the page");
       assert(/save button/.test(await rp.locator("#taskComments").innerText()), "task comments on the page");
+      const lookSec = await rp.locator("#theLook").innerText();
+      assert(/The look/.test(lookSec) && /Violet Night|Paper & Yellow|Tomato Glow|Current design/.test(lookSec) && /Warm and friendly/.test(lookSec), "the look on the results page");
       await rp.emulateMedia({ media: "print" });
       assert.strictEqual(await rp.locator("#keyForm").isVisible(), false, "the key box isn't printed");
       if (shots) await rp.pdf({ path: path.join(shots, "study-results.pdf"), format: "Letter", printBackground: true });

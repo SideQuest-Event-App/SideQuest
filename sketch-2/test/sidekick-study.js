@@ -301,6 +301,9 @@ const blindCheck = (text, where) => { for (const re of BLIND) assert(!re.test(te
         await page.click("[data-use='plan']");
         await visible("the comparison survey");
         await shot("3-comparison-survey.png");
+        await page.click("#finalNext");
+        await page.waitForSelector("form[data-final='3']");
+        await page.click("[data-look='violet-night']");
         await page.click("form[data-final] [type=submit]");
         await page.waitForSelector("#requestRemoval");
         await visible("the thank-you");
@@ -361,6 +364,10 @@ const blindCheck = (text, where) => { for (const re of BLIND) assert(!re.test(te
       for (const k of ["plan_now", "lean_call_form", "lean_why", "comfort_sharing", "taste_fit", "felt_off", "new_to_toronto", "share_likely", "share_why"]) assert(k in json.preferences[0], `missing ${k}`);
       assert(json.preferences.some((p) => p.lean_call_form === 1 && p.comfort_sharing === 5 && p.taste_fit === 4 && p.share_likely === 4));
       assert.strictEqual(summary.last_questions.lean_call_form.all.answers, 1);
+      // The look: the browser tester picked Violet Night
+      assert.strictEqual(summary.look.testers, 1);
+      assert.strictEqual(summary.look.picks["violet-night"], 1);
+      assert(json.preferences.some((p) => p.look_pick === "violet-night" && p.look_order.split(" ").length === 4), "look columns in the export");
       assert.strictEqual(summary.last_questions.comfort_sharing.all.mean, 5);
       assert.strictEqual(summary.last_questions.taste_fit.all.counts[4], 1);
       assert.strictEqual(summary.last_questions.share_likely.kept_A.answers + summary.last_questions.share_likely.kept_B.answers, 1);

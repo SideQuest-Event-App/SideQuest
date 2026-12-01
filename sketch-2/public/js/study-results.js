@@ -70,6 +70,17 @@
     const t2rows = t2 && t2.length ? `<p class="small">Task 2 answers: ${t2.map((a, i) => `tester ${i + 1}: time ${a.time ? "right" : "wrong"}, price ${a.cost ? "right" : `wrong (answered ${esc(a.cost_answer || "–")})`}`).join("; ")}.</p>` : "";
     return `<section class="fact" id="taskComments"><h2>What got in the way: comments on each task</h2>${tasks.map((t) => `<div class="qa"><h3>${t.task}. ${esc(t.title)}</h3>${quotes(by[t.task])}</div>`).join("")}${t2rows}</section>`;
   }
+  // The look: which design testers would want (they saw Look A–D, shuffled; the names are only shown here)
+  function lookBlock(look, comments) {
+    if (!look) return "";
+    const thumb = (k) => `<img class="look-th" src="/img/looks/${k}-1.jpg" alt="">`;
+    const rows = Object.entries(look.picks).sort((a, b) => b[1] - a[1]);
+    return `<section class="fact" id="theLook"><h2>The look: which design testers would want</h2>
+      <p class="small">${look.testers} testers picked. They saw the four as Look A–D in a shuffled order, without these names.</p>
+      <div class="bars">${rows.map(([k, n]) => `<div class="bar-row look-row"><span class="bar-l">${thumb(k)}${esc(look.names[k])}</span><span class="bar-t"><i style="width:${look.testers ? Math.round((n / look.testers) * 100) : 0}%"></i></span><span class="bar-n">${n}</span></div>`).join("")}</div>
+      <p class="small">Opened full size before picking: ${Object.entries(look.opened).map(([k, n]) => `${esc(look.names[k])} ${n}`).join(" · ")}.</p>
+      <div class="qa"><h3>Why they picked it</h3>${quotes(comments && comments.look_why)}</div></section>`;
+  }
   const RATINGS = [["lean_call_form", "Call or form? (1 definitely a call – 5 definitely a form)"], ["comfort_sharing", "Comfortable sharing budget and dealbreakers (1–5)"], ["taste_fit", "Events and places matched their taste (1–5)"], ["share_likely", "Likely to send the Sidekick link to their group chat this week (1–5)"]];
   function lastQuestions(data) {
     const lq = data.last_questions || {};
@@ -121,6 +132,7 @@
         <p class="muted">${o.kept_first_heard} kept the voice they heard first, ${o.kept_second_heard} the second (p = ${fmt(o.p_value)}). Kept A: ${o.keep_A_when_AB} of ${o.testers_AB} when A came first, ${o.keep_A_when_BA} of ${o.testers_BA} when A came second.</p></section>
       ${armTable("Call 2 (short, after hearing the other voice; a check, not the main result)", data.second_call)}
       ${lastQuestions(data)}
+      ${lookBlock(data.look, data.comments)}
       <section class="fact" id="downloads"><h2>Downloads</h2><div class="btns">
         <a class="btn out" href="/api/sk/study/export?key=${k}">Calls (CSV, one row per call)</a>
         <a class="btn out" href="/api/sk/study/export?key=${k}&table=preferences">Preferences (CSV, one row per tester)</a>
