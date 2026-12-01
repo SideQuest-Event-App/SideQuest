@@ -539,7 +539,9 @@ async function inproc(S, method, p, body) {
     });
 
     await test("No location is stored anywhere: the study file, the exports and the aggregate", async () => {
-      const raw = fs.readFileSync(STUDY_FILE, "utf8");
+      // The server rewrites the file 200 ms after each change: read it once it's whole
+      let raw = "";
+      for (let i = 0; i < 40; i++) { raw = fs.readFileSync(STUDY_FILE, "utf8"); try { JSON.parse(raw); break; } catch { await wait(100); } }
       assert(!LOCATION.test(raw), `the study file has a location key: ${(raw.match(LOCATION) || [])[0]}`);
       const ex = JSON.stringify(await exportJSON());
       assert(!LOCATION.test(ex), "the export has a location key");
