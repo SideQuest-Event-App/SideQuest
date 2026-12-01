@@ -858,6 +858,50 @@ function summary() {
     const picked = r.filter((x) => x.picks_shown);
     return [arm, { persona: ARMS[arm], calls: r.length, reached_picks: picked.length, mean_secs_to_picks: mean(picked.map((x) => x.secs_to_picks).filter((x) => x != null)), mean_questions: mean(picked.map((x) => x.questions_asked).filter((x) => x != null)), accepted_rate: r.length ? Math.round((r.filter((x) => x.picks_accepted).length / r.length) * 100) / 100 : null, lead_rate: r.length ? Math.round((r.filter((x) => x.checkin_mode === "lead").length / r.length) * 100) / 100 : null, natural: mean(r.map((x) => x.natural).filter((x) => x != null)), decide: mean(r.map((x) => x.decide).filter((x) => x != null)), trust: mean(r.map((x) => x.trust).filter((x) => x != null)), again: mean(r.map((x) => x.again).filter((x) => x != null)) }];
   }));
+  // Everything else the study collects, for the results page: who got how far, the questionnaire as counts per
+  // answer, and the typed comments (already scrubbed of names, contacts and amounts), with no tester attached
+  const testers = included().flatMap((s) => Object.values(s.testers));
+  const qDone = testers.filter((t) => t.questionnaire && t.questionnaire.doneAt);
+  const funnel = {
+    consented: testers.length,
+    questionnaire: qDone.length,
+    any_task: testers.filter((t) => Object.values(t.tasks || {}).some((r) => r && r.outcome)).length,
+    all_tasks: testers.filter((t) => TASKS.every(({ n }) => t.tasks && t.tasks[n] && t.tasks[n].outcome)).length,
+    call1_survey: testers.filter((t) => t.surveys && t.surveys[1]).length,
+    call2_survey: testers.filter((t) => t.surveys && t.surveys[2]).length,
+    finished: testers.filter((t) => t.final).length,
+  };
+  const tally = (opts, vals) => {
+    const out = Object.fromEntries([...opts.map((o) => [String(o), 0]), [SKIPPED, 0]]);
+    for (const v of vals) {
+      if (v == null || v === SKIPPED) out[SKIPPED]++;
+      else for (const x of Array.isArray(v) ? v : [v]) if (String(x) in out) out[String(x)]++;
+    }
+    return out;
+  };
+  const questionnaire = { testers: qDone.length, questions: {} };
+  for (const [k, q] of Object.entries(QUESTIONS)) {
+    const vals = qDone.map((t) => t.questionnaire[k]);
+    if (q.type === "parts") questionnaire.questions[k] = { type: "parts", parts: Object.fromEntries(Object.entries(q.parts).map(([part, opts]) => [part, tally(opts, vals.map((v) => (v && typeof v === "object" ? v[part] : SKIPPED)))])) };
+    else {
+      const opts = q.type === "scale" ? Array.from({ length: q.max - q.min + 1 }, (_, i) => q.min + i) : q.opts;
+      const nums = q.type === "scale" ? vals.filter((v) => typeof v === "number") : [];
+      questionnaire.questions[k] = { type: q.type, counts: tally(opts, vals), mean: q.type === "scale" ? mean(nums) : undefined };
+    }
+  }
+  const texts = (pick) => testers.map(pick).filter((x) => typeof x === "string" && x.trim()).sort();
+  const comments = {
+    tasks: Object.fromEntries(TASKS.map(({ n }) => [n, texts((t) => t.tasks && t.tasks[n] && t.tasks[n].comment)])),
+    why_voice: texts((t) => t.final && t.final.why),
+    plan_now: texts((t) => t.final && t.final.planNow),
+    lean_why: texts((t) => t.final && t.final.leanWhy),
+    felt_off: texts((t) => t.final && t.final.fitWhy),
+    new_to_toronto: texts((t) => t.final && t.final.newTo),
+    share_why: texts((t) => t.final && t.final.shareWhy),
+    change: texts((t) => t.final && t.final.change),
+  };
+  const seqCounts = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [n, prefs.filter((p) => p.seq === n).length]));
+  const task2 = taskRows().filter((r) => r.task === 2 && r.time_answer).map((r) => ({ time: r.time_correct, cost: r.cost_correct, cost_answer: r.cost_answer }));
   const keepA = prefs.filter((p) => p.keep_arm === "A").length;
   const keepFirst = prefs.filter((p) => p.kept_first_heard).length;
   const sessions = included();
@@ -875,6 +919,11 @@ function summary() {
       const of = (rows) => { const v = rows.map((p) => p[k]).filter((x) => x != null); return { answers: v.length, mean: mean(v), counts: Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, v.filter((x) => x === n).length])) }; };
       return [k, { all: of(prefs), kept_A: of(prefs.filter((p) => p.keep_arm === "A")), kept_B: of(prefs.filter((p) => p.keep_arm === "B")) }];
     })),
+    funnel,
+    questionnaire,
+    comments,
+    seq_counts: seqCounts,
+    task2_answers: task2,
     order_check: { kept_first_heard: keepFirst, kept_second_heard: prefs.length - keepFirst, p_value: binomial(keepFirst, prefs.length), keep_A_when_AB: prefs.filter((p) => p.order === "AB" && p.keep_arm === "A").length, keep_A_when_BA: prefs.filter((p) => p.order === "BA" && p.keep_arm === "A").length, testers_AB: prefs.filter((p) => p.order === "AB").length, testers_BA: prefs.filter((p) => p.order === "BA").length },
   };
 }

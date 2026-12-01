@@ -10,7 +10,36 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/sidekick.css">
 <link rel="stylesheet" href="/study.css">
-<style>main{max-width:760px}</style>
+<style>
+main{max-width:760px}
+.print-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.qa{display:grid;gap:6px;padding-top:10px;border-top:1px solid var(--bs)}
+.qa h3{font-size:14px;font-weight:600;margin:0}
+.qa-sub{margin-top:4px}
+.bars{display:grid;gap:4px}
+.bar-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 2.5em;gap:10px;align-items:center;font-size:13px}
+.bar-l{color:var(--t2)}
+.bar-t{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar-t i{display:block;height:100%;background:var(--pri,#a97af2);border-radius:99px}
+.bar-n{text-align:right;font-variant-numeric:tabular-nums;color:var(--t1)}
+.quotes{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--t2);font-size:13.5px}
+/* Save as PDF: light paper, no controls, sections kept whole where they fit */
+@media print{
+  @page{margin:14mm}
+  :root{--base:#fff;--bg:#fff;--surf:#fff;--raise:#f4f0fb;color-scheme:light!important;background:#fff!important}
+  html,body,main,#app,#out{background:#fff!important;color:#1d1828!important;box-shadow:none!important}
+  body::before,body::after{display:none!important}
+  #keyForm,.no-print,#startOver,#downloads{display:none!important}
+  .fact{background:#fff!important;border:1px solid #ddd6ee!important}
+  .qa{break-inside:avoid;border-color:#e6e0f2!important}
+  .muted,.small,.bar-l,.quotes,.tbl td,.tbl th{color:#3b3550!important}
+  h1,h2,h3,.bar-n,.tbl td:first-child{color:#13101b!important}
+  .bar-t{background:#eee9f8!important}
+  .bar-t i{background:#6e3db6!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tag{color:#452871!important;background:#eee9f8!important;border-color:#d8cdf0!important}
+  h2{break-after:avoid}
+}
+</style>
 </head>
 <body>
 <main id="app">

@@ -550,6 +550,27 @@ const PLACES = [
       assert(t2.answered >= 1 && t2.time_correct >= 1, JSON.stringify(t2));
       for (const x of sum.tasks) for (const k of ["completion_rate", "median_secs", "mean_ease"]) assert(k in x, `summary task ${x.task} has no ${k}`);
       assert.strictEqual(sum.use_most.squads, 1);
+      // Everything collected is in the summary and on the results page: funnel, questionnaire, task comments, last questions
+      assert(sum.funnel.consented >= 1 && sum.funnel.finished >= 1 && sum.funnel.questionnaire >= 1, JSON.stringify(sum.funnel));
+      assert(sum.questionnaire.testers >= 1 && sum.questionnaire.questions.q2.counts && sum.questionnaire.questions.q12.parts.kind, "questionnaire counts");
+      assert(sum.comments.tasks[1].some((c) => /save button/.test(c)) && !sum.comments.tasks[1].some((c) => /555/.test(c)), "task comments, scrubbed");
+      assert(sum.comments.new_to_toronto.some((c) => /neighbourhood/.test(c)) && sum.comments.change.some((c) => /late-night/.test(c)), "last-question comments");
+      assert(!JSON.stringify(sum.comments).includes(sid), "comments carry no session id");
+      const rp = await ctx.newPage();
+      await rp.goto(`${base}/study/results`);
+      await rp.fill("#key", KEY);
+      await rp.click("#keyForm [type=submit]");
+      await rp.waitForSelector("#lastQuestions");
+      for (const sel of ["#funnel", "#questionnaire", "#tasks", "#taskComments", "#lastQuestions", "#printPdf"]) assert(await rp.locator(sel).count(), `results page has ${sel}`);
+      const page2 = await rp.locator("#questionnaire").innerText();
+      assert(/How often do you go out/.test(page2) && /most recent night out/.test(page2), "questionnaire labels");
+      const lq = await rp.locator("#lastQuestions").innerText();
+      assert(/Call or form/.test(lq) && /neighbourhood guides/.test(lq) && /Why that voice/.test(lq), "last questions on the page");
+      assert(/save button/.test(await rp.locator("#taskComments").innerText()), "task comments on the page");
+      await rp.emulateMedia({ media: "print" });
+      assert.strictEqual(await rp.locator("#keyForm").isVisible(), false, "the key box isn't printed");
+      if (shots) await rp.pdf({ path: path.join(shots, "study-results.pdf"), format: "Letter", printBackground: true });
+      await rp.close();
       // The aggregate: nothing under 10 consenting finishers, then group totals only
       const agg0 = await getJSON(`/api/sk/study/aggregate?key=${KEY}`);
       assert.strictEqual(agg0.status, 409);
