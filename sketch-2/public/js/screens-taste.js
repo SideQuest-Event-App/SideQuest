@@ -68,10 +68,11 @@
   const kinds = (p) => p.kinds.length ? `<div class="row"><span class="tb-t16">Kinds of nights</span><span class="tb-s">share of your ${p.nights}</span></div>
       ${p.kinds.map((k, i) => `<div class="st-fill"><i style="width:${Math.max(k.pct, 38)}%;background:${KCOL[i]}"></i><span class="st-fill-t">${esc(k.name)}</span><span class="st-fill-n">${k.pct}<small>%</small></span></div>`).join("")}` : "";
   function calendar(st) {
-    const base = SQ.now();
     const off = U().statsMonth || 0;
-    const first = new Date(base.getFullYear(), base.getMonth() + off, 1, 12);
-    const monthKey = SQ.dayKey(first).slice(0, 7);
+    // The month as it is in Toronto (the app's city), whatever the phone's own time zone says
+    const [ty, tm] = SQ.dayKey(SQ.now()).split("-").map(Number);
+    const first = new Date(ty, tm - 1 + off, 1, 12);
+    const monthKey = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, "0")}`;
     const marks = {};
     for (const d of st.days) if (d.date.startsWith(monthKey)) marks[d.date] = marks[d.date] === "event" || d.kind === "event" ? "event" : "place";
     const lead = (first.getDay() + 6) % 7; // weeks start on Monday
