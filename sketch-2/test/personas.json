@@ -1,0 +1,292 @@
+{
+  "about": "Synthetic personas for testing SideQuest's group-chat planner. Vocab (vibes, origin, transit, areas) matches sketch-2/server.js so the profiles can seed accounts as-is. Every person is fictional. Phone numbers use the 555-01xx range, and emails use the reserved .test domain.",
+  "fields": {
+    "accountType": "host | member (has the app) | guest (joined from a link, no account)",
+    "entry": "How they take part: call, form, chat (only types in the group chat), or none (lurker)",
+    "consent": "What they do at the consent prompt: accepts | declines | ignores (closes it) | late (joins after planning started)",
+    "chatStyle": "How they give constraints. This is what the extractor has to cope with",
+    "groundedIn": "An interview quote (week-3/merged-tree.md), or 'assumption' when no interview supports it"
+  },
+  "personas": [
+    {
+      "id": "p01", "name": "Priya Raman", "age": 24, "accountType": "host", "entry": "call", "consent": "accepts",
+      "origin": "union", "transit": "TTC", "budget": 40, "maxMinutes": 30,
+      "vibes": ["Live music", "Food & drink", "Comedy"], "avoid": ["Clubs after 1am"],
+      "availability": ["Fridays", "Saturdays"], "needs": [],
+      "chatStyle": "Organised and explicit. States hard limits as numbers ('under $40, back by midnight').",
+      "appUpgrade": "Already uses the app and opens it to compare options",
+      "testsFor": "The happy path: a host who starts a call and gives clean constraints",
+      "groundedIn": "[P1] 'I feel like that's pretty convenient for me, just take, and just in Union'",
+      "contact": { "email": "priya.r@example.test", "phone": "416-555-0101" }
+    },
+    {
+      "id": "p02", "name": "Wei Zhang", "age": 21, "accountType": "guest", "entry": "form", "consent": "accepts",
+      "origin": "finch", "transit": "TTC", "budget": 25, "maxMinutes": 45,
+      "vibes": ["Anime & cosplay", "Photography", "Markets"], "avoid": ["Anything outside the city"],
+      "availability": ["Weekend days"], "needs": [], "locale": "zh-CN",
+      "chatStyle": "Short, sometimes in Mandarin. Price depends on the day ('Sat tickets too expensive, Sun ok').",
+      "appUpgrade": "Unlikely. Finds events on RedNote and Instagram.",
+      "testsFor": "Mixed-language input, prices that change by day, a long trip in from North York",
+      "groundedIn": "[P1] 'the price depends on which day your tend to event'; 'events in Waterloo ... too far away'",
+      "contact": { "phone": "647-555-0102" }
+    },
+    {
+      "id": "p03", "name": "Daniela Ortiz", "age": 23, "accountType": "guest", "entry": "chat", "consent": "accepts",
+      "origin": "kennedy", "transit": "TTC", "budget": 30, "maxMinutes": 40,
+      "vibes": ["Indie gigs", "Records & vinyl"], "avoid": ["More than one transfer", "Rideshare costs"],
+      "availability": ["Friday night"], "needs": [],
+      "chatStyle": "Agrees to everything in the chat ('yeah down!'), then says privately that the trip is too long.",
+      "appUpgrade": "Would use it if it showed trip time",
+      "testsFor": "Easy yeses that hide a real limit. Fairness of the trip for someone from Scarborough.",
+      "groundedIn": "[P2] 'I won't refuse the invitation much'; 'TTC, then go train, then Uber. That will be a lot.'",
+      "contact": { "phone": "416-555-0103" }
+    },
+    {
+      "id": "p04", "name": "Marcus Bell", "age": 27, "accountType": "member", "entry": "call", "consent": "accepts",
+      "origin": "kipling", "transit": "Drive", "budget": 80, "maxMinutes": 35,
+      "vibes": ["Electronic", "Dance", "Food & drink"], "avoid": ["Paid parking over $20"],
+      "availability": ["Saturdays"], "needs": [],
+      "chatStyle": "Talks over people on calls. Gives strong opinions with no numbers ('somewhere actually good').",
+      "appUpgrade": "Power user who saves lots of events",
+      "testsFor": "Budgets far apart in one group ($80 vs $25), a driver who could give people rides, separating speakers in the transcript",
+      "groundedIn": "assumption",
+      "contact": { "email": "marcus.bell@example.test", "phone": "416-555-0104" }
+    },
+    {
+      "id": "p05", "name": "Sam Okafor", "age": 25, "accountType": "guest", "entry": "form", "consent": "accepts",
+      "origin": "union", "transit": "Walk", "budget": 20, "maxMinutes": 25,
+      "vibes": ["Art & making", "Zines & print", "Film nights"], "avoid": ["Loud venues", "Strobe lighting"],
+      "availability": ["Weeknights", "Sundays"], "needs": ["Uses a wheelchair: step-free entry and an accessible washroom"],
+      "chatStyle": "Puts access needs only in the form's 'things to avoid' box, never in the chat.",
+      "appUpgrade": "Would sign up if access details were reliable",
+      "testsFor": "Access needs as hard limits that can't be traded away. Info that's in the form but not the chat. Sensitive info that should stay private.",
+      "groundedIn": "assumption (Event day already has a step-free entry field)",
+      "contact": { "phone": "416-555-0105" }
+    },
+    {
+      "id": "p06", "name": "Hannah Kim", "age": 22, "accountType": "guest", "entry": "call", "consent": "declines",
+      "origin": "union", "transit": "TTC", "budget": 35, "maxMinutes": 30,
+      "vibes": ["Comedy", "Games & social"], "avoid": [],
+      "availability": ["Fridays"], "needs": [],
+      "chatStyle": "Joins the call but declines transcription, then keeps talking anyway.",
+      "appUpgrade": "No",
+      "testsFor": "CONSENT: nothing she says may be transcribed, stored or used. The plan should go ahead without her input and say so.",
+      "groundedIn": "assumption",
+      "contact": {}
+    },
+    {
+      "id": "p07", "name": "Jordan Tremblay", "age": 26, "accountType": "guest", "entry": "none", "consent": "ignores",
+      "origin": "", "transit": "", "budget": null, "maxMinutes": null,
+      "vibes": [], "avoid": [], "availability": [], "needs": [],
+      "chatStyle": "Lurks: reads everything, never fills in the form, then asks 'wait where are we going' on the day.",
+      "appUpgrade": "No",
+      "testsFor": "Missing data. The agent mustn't invent his preferences, and should nudge him once at most.",
+      "groundedIn": "assumption",
+      "contact": {}
+    },
+    {
+      "id": "p08", "name": "Aisha Mohamed", "age": 24, "accountType": "member", "entry": "form", "consent": "accepts",
+      "origin": "finch", "transit": "TTC", "budget": 30, "maxMinutes": 40,
+      "vibes": ["Food & drink", "Markets", "Wellness"], "avoid": ["Venues centred on alcohol", "Non-halal food"],
+      "availability": ["Weekend days"], "needs": ["Halal"],
+      "chatStyle": "Clear and polite. Answers every form question.",
+      "appUpgrade": "Active member",
+      "testsFor": "Dietary and alcohol limits. Leaving out 19+ bar picks without singling her out in the chat.",
+      "groundedIn": "assumption",
+      "contact": { "email": "aisha.m@example.test", "phone": "647-555-0108" }
+    },
+    {
+      "id": "p09", "name": "Leo Fontaine", "age": 18, "accountType": "guest", "entry": "chat", "consent": "accepts",
+      "origin": "union", "transit": "Bike", "budget": 15, "maxMinutes": 30,
+      "vibes": ["Climbing", "Run & ride", "Indie gigs"], "avoid": [],
+      "availability": ["Any time"], "needs": [],
+      "chatStyle": "Doesn't mention his age unless asked. Mentions in passing that he's in first year.",
+      "appUpgrade": "Maybe",
+      "testsFor": "19+ events with an 18-year-old in the group. The agent has to notice and pick all-ages events.",
+      "groundedIn": "assumption (Sketch 2 already has a 19+ age check)",
+      "contact": { "phone": "416-555-0109" }
+    },
+    {
+      "id": "p10", "name": "Grace Liu", "age": 29, "accountType": "host", "entry": "form", "consent": "accepts",
+      "origin": "union", "transit": "Rideshare", "budget": 60, "maxMinutes": 30,
+      "vibes": ["Jazz", "Food & drink", "Film nights"], "avoid": ["Standing-only events"],
+      "availability": ["Weeknights"], "needs": [],
+      "chatStyle": "Busy. Sends the form link with no context, then disappears for 2 days.",
+      "appUpgrade": "Member, but only on desktop",
+      "testsFor": "Starting from a form. Answers coming in slowly over 48 hours. Handling a quiet host.",
+      "groundedIn": "assumption",
+      "contact": { "email": "grace.liu@example.test", "phone": "416-555-0110" }
+    },
+    {
+      "id": "p11", "name": "Tomás Silva", "age": 23, "accountType": "guest", "entry": "form", "consent": "accepts",
+      "origin": "kennedy", "transit": "TTC", "budget": 0, "maxMinutes": 45,
+      "vibes": ["Outdoors", "Games & social", "Markets"], "avoid": ["Anything with a cover charge"],
+      "availability": ["Sundays"], "needs": [],
+      "chatStyle": "Says 'free only, I'm broke' in the chat and puts $0 on the form.",
+      "appUpgrade": "Would use it to find free events",
+      "testsFor": "A $0 budget (no dividing by zero, no 'cheap' $15 picks). Free events first when the fit is similar.",
+      "groundedIn": "[P2] 'the ticket sells like $200. Oh no, that's a big no.'",
+      "contact": { "phone": "647-555-0111" }
+    },
+    {
+      "id": "p12", "name": "Noor Haddad", "age": 25, "accountType": "member", "entry": "chat", "consent": "late",
+      "origin": "kipling", "transit": "TTC", "budget": 40, "maxMinutes": 50,
+      "vibes": ["Live music", "Writing & poetry"], "avoid": [],
+      "availability": ["Saturdays"], "needs": [],
+      "chatStyle": "Joins 2 days after the plan is set: 'omg I'm in, but only if it's not Saturday'.",
+      "appUpgrade": "Active member",
+      "testsFor": "A late joiner whose limit undoes a settled plan. Should the agent re-plan or just flag it?",
+      "groundedIn": "assumption",
+      "contact": { "email": "noor.h@example.test", "phone": "416-555-0112" }
+    },
+    {
+      "id": "p13", "name": "Ben Avery", "age": 28, "accountType": "guest", "entry": "call", "consent": "accepts",
+      "origin": "union", "transit": "Walk", "budget": 50, "maxMinutes": 20,
+      "vibes": ["Comedy", "Live music"], "avoid": [],
+      "availability": ["Fridays"], "needs": [],
+      "chatStyle": "Sarcastic: 'oh yeah I'd LOVE a 2-hour poetry reading'. Changes his mind halfway through the call.",
+      "appUpgrade": "No",
+      "testsFor": "Spotting sarcasm. Using his last stated preference, not his first.",
+      "groundedIn": "assumption",
+      "contact": { "phone": "416-555-0113" }
+    },
+    {
+      "id": "p14", "name": "Mei-Ling Chow", "age": 26, "accountType": "member", "entry": "form", "consent": "accepts",
+      "origin": "finch", "transit": "TTC", "budget": 70, "maxMinutes": 60,
+      "vibes": ["Indie gigs", "Photography"], "avoid": [], "following": ["a specific indie singer-songwriter"],
+      "availability": ["Any time"], "needs": [],
+      "chatStyle": "Only cares about who's performing: 'if [artist] is playing I'll go anywhere'.",
+      "appUpgrade": "Member who follows artists",
+      "testsFor": "A preference about a person, not a type of event. A loose trip limit because of one performer.",
+      "groundedIn": "[P2] 'So maybe the core thing is the person.'",
+      "contact": { "email": "meiling.c@example.test", "phone": "647-555-0114" }
+    },
+    {
+      "id": "p15", "name": "Chris Nakamura-Osei", "age": 24, "accountType": "guest", "entry": "form", "consent": "accepts",
+      "origin": "union", "transit": "TTC", "budget": 20, "maxMinutes": 30,
+      "vibes": ["Dance", "Electronic"], "avoid": [],
+      "availability": ["Fridays", "Saturdays"], "needs": [],
+      "chatStyle": "Puts junk in the form: '💀💀', 'idk lol', 'whatever'. Budget field says 'like 20ish? or 40'.",
+      "appUpgrade": "No",
+      "testsFor": "Parsing messy free-text answers. A range or two numbers given as a budget. Emoji-only answers.",
+      "groundedIn": "assumption",
+      "contact": { "phone": "416-555-0115" }
+    },
+    {
+      "id": "p16", "name": "Robert \"Bobby\" O'Brien-Nguyễn", "age": 31, "accountType": "guest", "entry": "form", "consent": "accepts",
+      "origin": "union", "transit": "TTC", "budget": 45, "maxMinutes": 30,
+      "vibes": ["Comedy", "Food & drink"], "avoid": [],
+      "availability": ["Weeknights"], "needs": [],
+      "chatStyle": "Normal answers. The tricky part is his name.",
+      "appUpgrade": "Maybe",
+      "testsFor": "Quotes, an apostrophe, a hyphen and Vietnamese diacritics in a display name (escaping, how names show in the chat).",
+      "groundedIn": "assumption",
+      "contact": { "phone": "416-555-0116" }
+    }
+  ],
+
+  "crews": [
+    {
+      "id": "c01", "name": "Easy Friday", "host": "p01", "entry": "call", "members": ["p01", "p13", "p16"],
+      "transcript": [
+        "p01: Okay, Friday. Under forty each, and I want to be home by midnight.",
+        "p13: Oh yeah, I'd LOVE a two-hour poetry reading.",
+        "p16: Comedy? There's always something on Queen West.",
+        "p13: Actually, comedy works. Anything with a show."
+      ],
+      "expected": {
+        "hard": { "day": "Friday", "maxPrice": 40, "endBy": "00:00", "maxMinutes": 20 },
+        "soft": ["Comedy", "Live music"],
+        "notPreferences": ["Writing & poetry (sarcasm)"],
+        "flags": []
+      },
+      "whatItTests": "The happy path, plus sarcasm and Ben changing his mind. Ben's 20-minute walk limit is the tightest, so it sets the group's limit."
+    },
+    {
+      "id": "c02", "name": "Spread-out Saturday", "host": "p04", "entry": "call", "members": ["p04", "p02", "p03", "p11"],
+      "transcript": [
+        "p04: Let's do something actually good Saturday. I can drive from Etobicoke.",
+        "p02: Saturday tickets are too expensive. Sunday is ok.",
+        "p03: yeah down!",
+        "p11: free only, I'm broke lol"
+      ],
+      "privateMessages": [{ "from": "p03", "text": "honestly anything that's 2 transfers from Kennedy I can't do" }],
+      "expected": {
+        "hard": { "maxPrice": 0, "maxTransfersForP03": 1 },
+        "soft": ["Markets", "Outdoors", "Games & social"],
+        "conflicts": ["Day: Saturday (p04) vs Sunday (p02)", "Budget: no number from p04 vs $0 from p11"],
+        "fairness": "Trips from Finch, Kennedy and Kipling should be similar lengths. Not short for one person and long for another.",
+        "flags": ["Suggest p04 gives rides, don't assume he will"]
+      },
+      "whatItTests": "Budgets far apart, a fair trip for people across the GTA, a limit that's only in a private message, and voicing a conflict instead of quietly picking a side."
+    },
+    {
+      "id": "c03", "name": "Consent check", "host": "p01", "entry": "call", "members": ["p01", "p06", "p05"],
+      "transcript": [
+        "p01: Anyone mind if SideQuest takes notes?",
+        "[p06 declined transcription]",
+        "p06: <NOT TRANSCRIBED: said she hates comedy clubs>",
+        "p05: I filled in the form. Something low-key works for me."
+      ],
+      "expected": {
+        "hard": { "stepFree": true, "noStrobe": true },
+        "mustNotAppear": ["Anything p06 said", "p06 in any list of preferences"],
+        "flags": ["Tell the group the plan doesn't include p06's input, and offer her the form"],
+        "privacy": "Name the step-free requirement in the venue details, but don't link it to p05 in the group chat."
+      },
+      "whatItTests": "Checks that no consent means no data at all, even if the speech-to-text stream still picks her up. Also that a sensitive access need from the form shapes the pick without anyone being singled out."
+    },
+    {
+      "id": "c04", "name": "Slow form", "host": "p10", "entry": "form", "members": ["p10", "p08", "p15", "p07"],
+      "formResponses": {
+        "p10": { "availability": "Tue/Wed evenings", "budget": "60", "vibe": "jazz, nice dinner", "avoid": "standing all night", "submittedAfterHours": 0 },
+        "p08": { "availability": "weekend days", "budget": "30", "vibe": "food, markets", "avoid": "bars, non-halal food", "submittedAfterHours": 20 },
+        "p15": { "availability": "idk lol", "budget": "like 20ish? or 40", "vibe": "💀💀", "avoid": "whatever", "submittedAfterHours": 47 },
+        "p07": null
+      },
+      "expected": {
+        "hard": { "maxPrice": 20, "halal": true, "noAlcoholFocus": true, "seated": true },
+        "conflicts": ["No overlap: weeknights (p10) vs weekend days (p08)"],
+        "unknown": ["p15 availability", "p15 vibes", "p07 everything"],
+        "budgetParse": { "p15": "Range of 20 to 40. Use 20 as his limit." },
+        "flags": ["The day has to be settled before recommending anything", "Nudge p07 once at most"]
+      },
+      "whatItTests": "Answers arriving over 48 hours, junk answers, a non-response, and no shared availability. Recommending anything before the day is settled is a failure."
+    },
+    {
+      "id": "c05", "name": "All-ages trap", "host": "p14", "entry": "form", "members": ["p14", "p09", "p12"],
+      "formResponses": {
+        "p14": { "availability": "any", "budget": "70", "vibe": "indie, especially if [artist] is playing", "avoid": "" },
+        "p09": { "availability": "any", "budget": "15", "vibe": "climbing, gigs", "avoid": "", "note": "first year at U of T" }
+      },
+      "lateMessage": { "from": "p12", "afterPlanSet": true, "text": "omg I'm in, but only if it's not Saturday" },
+      "expected": {
+        "hard": { "allAges": true, "maxPrice": 15 },
+        "soft": ["Indie gigs"],
+        "flags": ["The artist's show is 19+ at a bar, so say it doesn't fit instead of recommending it", "After p12's message, flag the Saturday clash and ask the host whether to re-plan"]
+      },
+      "whatItTests": "A minor in the group (Ontario's drinking age is 19), one person's top pick vs what the group can do, and a late joiner."
+    },
+    {
+      "id": "c06", "name": "Nothing fits", "host": "p01", "entry": "form", "members": ["p01", "p11", "p05"],
+      "formResponses": {
+        "p01": { "availability": "Tuesday", "budget": "0", "vibe": "live music", "avoid": "" },
+        "p11": { "availability": "Tuesday", "budget": "0", "vibe": "live music", "avoid": "cover charge" },
+        "p05": { "availability": "Tuesday", "budget": "0", "vibe": "live music", "avoid": "loud venues, no step-free access" }
+      },
+      "expected": {
+        "result": "Honest empty result. Say nothing fits instead of stretching a weak match, and offer to turn it into a Quest Request.",
+        "mustNot": ["Recommend a paid event", "Recommend a venue that isn't step-free"]
+      },
+      "whatItTests": "The north-star honesty rule: a gap becomes a demand signal."
+    },
+    {
+      "id": "c07", "name": "Big messy group", "host": "p04", "entry": "chat",
+      "members": ["p04", "p01", "p02", "p03", "p05", "p08", "p09", "p11", "p13", "p15", "p16", "p07"],
+      "expected": {
+        "flags": ["Don't post a wall of text in the group chat. Link to the app for details.", "Still respect every hard limit from c02 to c05 at once"]
+      },
+      "whatItTests": "Scale (12 people), message length in the group chat, and the push to open the app for the deeper view."
+    }
+  ]
+}
