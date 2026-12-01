@@ -73,7 +73,7 @@ async function run(script, persona) {
   const room = T.rooms.get(rid);
   room.mode = "lead"; // these scripts test the planning itself; the check-in has its own tests (sidekick-modes.js)
   const people = [room.people[0]];
-  for (const p of script.people.slice(1)) people.push(T.addPerson(room, { name: p.name, mode: p.quiet ? "text" : "voice" }));
+  for (const p of script.people.slice(1)) people.push(T.addPerson(room, { name: p.name, mode: p.mode || (p.quiet ? "text" : "voice") }));
   script.people.forEach((p, i) => {
     if (p.budget) T.setAnswer(room, people[i], "budget", p.budget, "call_card");
     if (p.origin) T.setAnswer(room, people[i], "origin", p.origin, "call_card");
@@ -114,6 +114,7 @@ async function run(script, persona) {
   const out = {
     name: script.name,
     persona,
+    ids: (room.picks || []).map((p) => p.id),
     picks: (room.picks || []).map((p) => `${p.title} (${p.price}, ${p.when})`),
     questions: room.asked.length,
     relaxed: [...relaxed],
@@ -125,7 +126,8 @@ async function run(script, persona) {
   return out;
 }
 
-(async () => {
+module.exports = { run, events, FRI, SAT };
+if (require.main === module) (async () => {
   console.log(`Nights: ${FRI} and ${SAT}. Understanding speech with: ${process.env.ANTHROPIC_API_KEY ? "AI" : "keywords"}\n`);
   const results = [];
   for (const persona of ["friend", "concierge"])
