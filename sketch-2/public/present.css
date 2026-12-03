@@ -248,3 +248,27 @@ html,body{height:100%;margin:0;background:#07050c;overflow:hidden}
 .mpin.l.shown{transform:translate(-88%,-100%) scale(1)}
 .mpin.l span:after{left:88%}
 .mic i{transition:transform .08s linear}
+/* slide 14 Explore: the tap on a card and the place page it opens */
+.ex .card{transition:opacity .4s,transform .4s,border-color .25s,box-shadow .25s}
+.ex .card.tap{border-color:var(--pri);box-shadow:0 0 0 .35cqw rgba(169,122,242,.3);transform:scale(.975)}
+.mpin span{transition:background .25s,color .25s}
+.mpin.hot{z-index:3}
+.mpin.hot span{background:#fff;color:#13101b}.mpin.hot span:after{border-top-color:#fff}
+.plpage{position:absolute;left:0;top:0;bottom:0;width:calc(100% / 2.35);z-index:4;background:var(--deck);display:flex;flex-direction:column;
+  transform:translateX(-104%);opacity:.4;visibility:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .5s,visibility 0s .5s}
+.plpage.shown{transform:none;opacity:1;visibility:visible;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .5s;box-shadow:1.4cqw 0 3cqw rgba(0,0,0,.45)}
+.plhero{position:relative;height:38%;flex:none;display:flex;align-items:flex-start;padding:2.4cqw 2.6cqw 0 5cqw}
+.plhero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(19,16,27,.15),rgba(19,16,27,.05) 50%,var(--deck))}
+.plhero .back{position:relative;z-index:1;font:600 1.05cqw var(--f);color:#fff;background:rgba(19,16,27,.45);padding:.5cqw 1cqw;border-radius:9cqw}
+.plbody{padding:0 2.6cqw 2.6cqw 5cqw;display:flex;flex-direction:column;gap:.9cqw;margin-top:-2cqw;position:relative}
+.plbody .plc{align-self:flex-start;margin-left:0}
+.plbody h3{margin:0;font:800 3cqw/1.05 var(--f);letter-spacing:-.035em}
+.plsub{margin:0;font:500 1.25cqw var(--f);color:var(--t2)}
+.plnote{margin:0;font:500 1.25cqw/1.4 var(--f);color:var(--acc)}
+.plopen{display:inline-flex;align-items:center;gap:.6cqw;font:600 1.05cqw var(--f);color:#8fdcaa}
+.plopen i{width:.7cqw;height:.7cqw;border-radius:50%;background:#5fcf86}
+.placts{display:flex;flex-wrap:wrap;gap:.8cqw;margin-top:.8cqw}
+.placts span{font:700 1.15cqw var(--f);padding:.85cqw 1.5cqw;border-radius:9cqw;background:var(--surf);border:.12cqw solid var(--line);color:var(--t1)}
+.placts .pri{background:var(--pri);border-color:var(--pri);color:#13101b}
+.plattr{margin:.6cqw 0 0;font:500 .9cqw var(--f);color:var(--t3)}
+@media (prefers-reduced-motion:reduce){.plpage,.ex .card,.mpin span{transition:none}}

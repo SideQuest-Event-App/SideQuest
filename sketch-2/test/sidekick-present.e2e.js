@@ -245,7 +245,15 @@ async function test(name, fn) {
       assert.deepStrictEqual(names, ["Mahjong Bar", "Cry Baby Gallery", "Civil Liberties", "BarChef"]);
       const inside = await live.$$eval("#pins .mpin", (ps) => ps.every((p) => { const l = parseFloat(p.style.left), t = parseFloat(p.style.top); return l > 0 && l < 100 && t > 0 && t < 100; }));
       assert.ok(inside, "pins on the map");
-      // it loops: after a pause the search clears, the cards go, and it types again
+      // after a pause the Cry Baby Gallery page opens, stays a couple of seconds, then it loops
+      await live.waitForSelector("#plpage.shown", { timeout: 5000 });
+      assert.match(await live.textContent("#plpage h3"), /Cry Baby Gallery/);
+      assert.match(await live.textContent("#plpage"), /behind an art gallery/);
+      const opened = Date.now();
+      await live.waitForSelector("#plpage:not(.shown)", { timeout: 6000 });
+      const stayed = Date.now() - opened;
+      assert.ok(stayed > 1800 && stayed < 3600, `the page stays 2-3 s (${stayed} ms)`);
+      // it loops: the search clears, the cards go, and it types again
       await live.waitForFunction(() => document.getElementById("q").textContent.length < 11 && !document.querySelector("#cards .card.shown"), null, { timeout: 6000 });
       await live.waitForFunction(() => document.getElementById("q").textContent === "speakeasies" && document.querySelectorAll("#cards .card.shown").length === 4, null, { timeout: 8000 });
     });

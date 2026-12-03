@@ -105,7 +105,8 @@
   let exT = [], places = null, exLoops = 0;
   async function explore(on) {
     exT.forEach(clearTimeout); exT = [];
-    $$("#cards .card, #pins .mpin").forEach((c) => c.classList.remove("shown"));
+    $$("#cards .card, #pins .mpin").forEach((c) => c.classList.remove("shown", "tap", "hot"));
+    $("#plpage").classList.remove("shown");
     if (!on) return;
     if (!places) {
       try { places = await api("explore"); } catch { return; }
@@ -117,15 +118,36 @@
       // Two pins close together: the western one's label points left so both names show
       const pins = $$("#pins .mpin").map((el) => ({ el, x: parseFloat(el.style.left), y: parseFloat(el.style.top) }));
       for (const a of pins) for (const b of pins) if (a !== b && a.x < b.x && b.x - a.x < 18 && Math.abs(a.y - b.y) < 7) a.el.classList.add("l");
+      const o = places.places.find((p) => p.open) || places.places[0];
+      $("#plpage").innerHTML = `<div class="plhero pg6"><span class="back">‹ Explore</span></div><div class="plbody"><span class="plc">Place</span><h3>${esc(o.name)}</h3>
+        <p class="plsub">${esc([o.kind || "Cocktail bar", o.area].join(" · "))}</p><p class="plnote">Hidden ${esc(o.note)}.</p>
+        <div class="placts"><span class="pri">Plan a night here</span><span>Save</span><span>Directions ›</span></div><p class="plattr">Place info from Google Maps</p></div>`;
       $("#exHd").textContent = `Places · ${places.places.length} found`;
     }
     if (step !== 2) return;
-    // The search types itself in, the pins and cards drop in, then after a 2 second pause it clears and runs again,
-    // for as long as Explore is on screen (once, and still, with reduced motion)
+    // The search types itself in and the pins and cards drop in. After a 2 second pause the Cry Baby Gallery card is
+    // tapped, its pin lights up and its place page slides in for 2.5 seconds; then it all clears and runs again, for as
+    // long as Explore is on screen (once, still, with reduced motion: the results only)
     const q = $("#q"), text = places.query;
+    const openIdx = Math.max(0, places.places.findIndex((p) => p.open));
+    const pg = $("#plpage");
+    const reset = () => {
+      $$("#cards .card, #pins .mpin").forEach((c) => c.classList.remove("shown", "tap", "hot"));
+      pg.classList.remove("shown");
+    };
+    const openPage = () => {
+      const pins = $$("#pins .mpin"), cards = $$("#cards .card");
+      cards[openIdx] && cards[openIdx].classList.add("tap");
+      pins[openIdx] && pins[openIdx].classList.add("hot");
+      exT.push(setTimeout(() => {
+        cards[openIdx] && cards[openIdx].classList.remove("tap");
+        pg.classList.add("shown");
+        exT.push(setTimeout(() => { pg.classList.remove("shown"); exT.push(setTimeout(play, 550)); }, 2500));
+      }, 450));
+    };
     const play = () => {
       if (step !== 2) return;
-      $$("#cards .card, #pins .mpin").forEach((c) => c.classList.remove("shown"));
+      reset();
       q.classList.remove("done"); q.textContent = "";
       const pins = $$("#pins .mpin"), cards = $$("#cards .card");
       const reveal = () => {
@@ -133,7 +155,7 @@
         pins.forEach((p, i) => exT.push(setTimeout(() => p.classList.add("shown"), 250 + i * 160)));
         cards.forEach((c, i) => exT.push(setTimeout(() => c.classList.add("shown"), 500 + i * 260)));
         const shownAt = 500 + (cards.length - 1) * 260 + 400; // the last card has finished sliding in
-        exT.push(setTimeout(play, shownAt + 2000));
+        exT.push(setTimeout(openPage, shownAt + 2000));
       };
       [...text].forEach((ch, i) => exT.push(setTimeout(() => { q.textContent = text.slice(0, i + 1); if (i === text.length - 1) exT.push(setTimeout(reveal, 300)); }, (exLoops ? 450 : 500) + i * 140)));
       exLoops++;
