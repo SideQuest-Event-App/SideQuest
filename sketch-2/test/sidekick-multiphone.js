@@ -144,12 +144,13 @@ test("The view shows who's online and in in-app audio, and the server's boot id"
   T.endRoom(room, "test");
 });
 
-test("Link previews carry only the crew name and nights", () => {
+test("Link previews carry only the crew name and nights (and whether it is a form)", () => {
   const { room } = call();
   const p = R.preview(room.id);
-  assert.deepStrictEqual(Object.keys(p).sort(), ["crew", "nights", "status"]);
+  assert.deepStrictEqual(Object.keys(p).sort(), ["crew", "form", "nights", "status"]);
   assert.strictEqual(p.crew, "Sat squad");
   assert(p.nights.every((n) => /^[A-Z][a-z]{2}$/.test(n)), p.nights.join(","));
+  assert.strictEqual(p.form, false);
   assert.strictEqual(R.preview("nope"), null);
   T.endRoom(room, "test");
 });
