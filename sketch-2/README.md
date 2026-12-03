@@ -136,7 +136,7 @@ Each person who opens it and taps Start is a new crew. The page is a checklist: 
 Two private pages for presenting, opened with the study key (`SIDEKICK_STUDY_KEY`). Only the slide is on screen, so they can be screen-shared.
 
 - **`/sk/present?key=<study key>`** (replaces slides 3-8). Press **Begin**: it makes a fresh form room, the "INF2573 night out", for the next Friday (answers close the day before at 6 PM). Then each click moves on:
-  1. You speak. Chrome transcribes you into your message (it asks for the microphone once). If it hears nothing in about 6 seconds, the scripted line types itself in.
+  1. You speak. Chrome transcribes you into your message as you talk (it asks for the microphone when you press Begin; allow it). It keeps listening through pauses. The scripted line only types itself in when the browser can't listen (not Chrome, microphone blocked, no connection), and the corner says why. Press T to type the scripted line on purpose; anything you then say replaces it.
   2. Sidekick answers in the Plugged-In Friend voice (a saved recording).
   3. You reply, transcribed the same way.
   4. Sidekick's second line and the room's link.

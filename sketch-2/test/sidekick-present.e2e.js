@@ -91,6 +91,46 @@ async function test(name, fn) {
       assert.strictEqual(await pres.evaluate(() => window.__present.step), 5);
     });
 
+    await test("With a microphone, what you say is shown, even after a long pause, and the script never types over it", async () => {
+      const p2 = await ctx.newPage();
+      await p2.addInitScript(() => {
+        HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+        // A stand-in for Chrome's recogniser: silent for 9 s (Chrome gives up after 4 s and is restarted), then hears a line
+        const speakAt = Date.now() + 9000;
+        window.SpeechRecognition = window.webkitSpeechRecognition = class {
+          start() {
+            window.__recStarts = (window.__recStarts || 0) + 1;
+            const began = Date.now();
+            this._live = true;
+            setTimeout(() => this.onstart && this.onstart(), 10);
+            this._i = setInterval(() => {
+              if (!this._live) return;
+              if (Date.now() >= speakAt) {
+                clearInterval(this._i); this._live = false;
+                this.onresult && this.onresult({ resultIndex: 0, results: [{ 0: { transcript: "Hey class, help me plan" }, isFinal: false, length: 1 }] });
+              } else if (Date.now() - began > 4000) {
+                clearInterval(this._i); this._live = false;
+                this.onerror && this.onerror({ error: "no-speech" }); this.onend && this.onend();
+              }
+            }, 100);
+          }
+          stop() { clearInterval(this._i); this._live = false; }
+          abort() { this.stop(); }
+        };
+      });
+      await p2.goto(`${base}/sk/present?key=${KEY}`);
+      await p2.waitForFunction(() => document.getElementById("keybox").hidden);
+      await p2.click("#begin");
+      await p2.waitForFunction(() => window.__present.step === 1);
+      await p2.waitForTimeout(7000);
+      assert.strictEqual(await p2.textContent("#say1"), "", "nothing typed itself in during the pause");
+      await p2.waitForFunction(() => document.getElementById("say1").textContent === "Hey class, help me plan", null, { timeout: 8000 });
+      assert.ok(await p2.evaluate(() => window.__recStarts) >= 2, "restarted after Chrome stopped");
+      await p2.keyboard.press("PageDown");
+      assert.strictEqual(await p2.textContent("#said1"), "Hey class, help me plan");
+      await p2.close();
+    });
+
     // ---- A friend answers on their phone ----
     const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await test("A friend sees the feedback question and answers; the QR slide counts them", async () => {
@@ -123,7 +163,7 @@ async function test(name, fn) {
 
     // ---- Slide 14 ----
     const live = await ctx.newPage();
-    await live.goto(`${base}/sk/live?key=${KEY}`);
+    await live.goto(`${base}/sk/live?key=${KEY}&room=${roomId}`);
     let top;
     await test("Slide 14 shows the results and Sidekick's picks", async () => {
       await live.waitForFunction(() => window.__live.state && window.__live.state.picks, null, { timeout: 30000 });

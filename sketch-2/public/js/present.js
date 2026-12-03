@@ -109,50 +109,78 @@
   }
 
   // ---------- Your lines, as you say them ----------
-  // Chrome's speech recognition (asks for the microphone once). If it hears nothing within a few seconds, or the
-  // browser can't listen, the scripted line types itself in, so the slide is never empty.
+  // Chrome's speech recognition. The microphone is asked for on Begin, so the prompt never lands mid-demo. What you
+  // say always wins: it keeps listening through pauses, and nothing types itself in while it can listen. Only when
+  // the browser can't listen (not Chrome, mic blocked, no connection) does the scripted line type itself in; T types
+  // it on purpose, and anything you then say replaces it.
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, heard = "", interim = "", typeT = null, quietT = null, typedFallback = false;
-  function showSaid(el) { el.textContent = (heard + (interim ? ` ${interim}` : "")).trim(); el.classList.toggle("done", false); }
+  let rec = null, heard = "", interim = "", typeT = null, typedFallback = false, micState = "";
+  function micLabel(n, text, on = true) {
+    $$(`.st[data-n="${n}"] [data-mic]`).forEach((m) => { m.classList.toggle("off", !on); m.querySelector("span").textContent = text; });
+  }
+  function showSaid(el) {
+    clearInterval(typeT);
+    typedFallback = false;
+    el.textContent = (heard + (interim ? ` ${interim}` : "")).trim();
+    el.classList.remove("done");
+  }
   function typeIn(el, text) {
     clearInterval(typeT);
     typedFallback = true;
     if (RM) { el.textContent = text; el.classList.add("done"); return; }
     const words = text.split(" ");
     let i = 0;
+    el.textContent = "";
     typeT = setInterval(() => { i++; el.textContent = words.slice(0, i).join(" "); if (i >= words.length) { clearInterval(typeT); el.classList.add("done"); } }, 230);
   }
+  const FATAL = { "not-allowed": "Microphone blocked", "service-not-allowed": "Microphone blocked", "audio-capture": "No microphone found", network: "Can't reach speech service" };
   function listen(n) {
     stopListening();
     const el = $(`#say${n === 1 ? 1 : 2}`);
     heard = ""; interim = ""; typedFallback = false;
     el.textContent = ""; el.classList.remove("done");
-    $$(`.st[data-n="${n}"] [data-mic]`).forEach((m) => m.classList.remove("off"));
-    if (!Rec) { typeIn(el, LINES[n]); return; }
-    try {
-      rec = new Rec();
-      rec.lang = "en-CA";
-      rec.continuous = true;
-      rec.interimResults = true;
-      rec.onresult = (e) => {
-        if (typedFallback) return;
-        clearTimeout(quietT);
+    if (!Rec) { micLabel(n, "Open in Chrome to transcribe", false); typeIn(el, LINES[n]); return; }
+    micLabel(n, micState === "denied" ? "Microphone blocked" : "Listening");
+    let fails = 0;
+    const start = () => {
+      const r = new Rec();
+      r.lang = "en-CA";
+      r.continuous = true;
+      r.interimResults = true;
+      r.maxAlternatives = 1;
+      r.onstart = () => micLabel(n, "Listening");
+      r.onresult = (e) => {
+        fails = 0;
         interim = "";
         for (let i = e.resultIndex; i < e.results.length; i++) {
           const t = e.results[i][0].transcript;
-          if (e.results[i].isFinal) heard = `${heard} ${t}`.trim(); else interim += t;
+          if (e.results[i].isFinal) heard = `${heard} ${t.trim()}`.trim(); else interim += t;
         }
         showSaid(el);
       };
-      rec.onerror = () => { if (!heard && !typedFallback) typeIn(el, LINES[n]); };
-      rec.onend = () => { if (rec && step === n && !typedFallback) { try { rec.start(); } catch {} } }; // Chrome stops after a pause
-      rec.start();
-    } catch { typeIn(el, LINES[n]); return; }
-    quietT = setTimeout(() => { if (!heard && !interim) typeIn(el, LINES[n]); }, 6000);
+      r.onerror = (e) => {
+        if (!FATAL[e.error]) return; // "no-speech" and "aborted": Chrome just stops; onend starts it again
+        micLabel(n, FATAL[e.error], false);
+        if (!heard && !interim && !el.textContent) typeIn(el, LINES[n]);
+        if (e.error !== "network") rec = null; // don't keep asking a blocked microphone
+      };
+      r.onend = () => {
+        if (rec !== r || step !== n) return;
+        if (++fails > 20) return micLabel(n, "Stopped listening", false);
+        setTimeout(() => { if (rec === r && step === n) { try { r.start(); } catch {} } }, 150); // Chrome stops after a pause
+      };
+      rec = r;
+      try { r.start(); } catch { micLabel(n, "Can't start the microphone", false); typeIn(el, LINES[n]); }
+    };
+    start();
   }
   function stopListening() {
-    clearTimeout(quietT);
-    if (rec) { const r = rec; rec = null; try { r.onend = null; r.stop(); } catch {} }
+    if (rec) { const r = rec; rec = null; try { r.onend = null; r.onresult = null; r.abort(); } catch {} }
+  }
+  // Ask for the microphone on Begin (Chrome remembers it for the site), so slide 3 starts listening at once
+  async function askMic() {
+    if (!Rec || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); micState = "granted"; } catch { micState = "denied"; }
   }
   // What ends up on the next slide as your (faded) line
   function finalLine(n) {
@@ -199,7 +227,7 @@
     b.disabled = true;
     b.textContent = "Getting ready…";
     try {
-      const out = await api("begin", {});
+      const [out] = await Promise.all([api("begin", {}), askMic()]);
       room = { id: out.room, url: `${location.origin}/sk/${out.room}`, night: out.night, deadline: out.state.deadline, crew: out.state.crew };
       fillRoom();
       for (const a of Object.values(VOICE)) a.load();
@@ -220,6 +248,7 @@
     if (!$("#keybox").hidden) return;
     if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); back(); }
+    else if ((e.key === "t" || e.key === "T") && (step === 1 || step === 3)) { typeIn($(`#say${step === 1 ? 1 : 2}`), LINES[step]); }
     else if (e.key === "f" || e.key === "F") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
   });
   window.__present = { get step() { return step; }, get room() { return room; } }; // for the test
