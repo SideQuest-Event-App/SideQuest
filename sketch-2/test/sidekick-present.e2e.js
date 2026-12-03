@@ -13,6 +13,8 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const net = require("net");
+const http = require("http");
+const { execFileSync } = require("child_process");
 const assert = require("assert");
 
 const ROOT = path.join(__dirname, "..");
@@ -28,8 +30,22 @@ async function test(name, fn) {
   try { ({ chromium } = require("playwright")); } catch { console.log("SKIP  playwright not installed"); return; }
   const port = await freePort();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sk-present-"));
+  // A stand-in for ElevenLabs speech-to-text: more audio, more words
+  const sttCalls = [];
+  const stub = http.createServer((req, res) => {
+    let n = 0;
+    req.on("data", (c) => (n += c.length));
+    req.on("end", () => {
+      if (req.url !== "/v1/speech-to-text") { res.writeHead(404); return res.end("{}"); }
+      sttCalls.push({ bytes: n, key: req.headers["xi-api-key"] });
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ text: n > 40000 ? "sidekick, can you help me plan a night out for the class" : "sidekick, can you" }));
+    });
+  });
+  const stubPort = await freePort();
+  await new Promise((r) => stub.listen(stubPort, r));
   const server = spawn(process.execPath, [path.join(ROOT, "server.js")], {
-    env: { ...process.env, PORT: String(port), SIDEKICK_USAGE_FILE: path.join(tmp, "usage.json"), AI: "off", ANTHROPIC_API_KEY: "", SIDEKICK_PLACES_OFF: "1", SIDEKICK_ELEVENLABS_OFF: "1", SIDEKICK_STUDY_KEY: KEY },
+    env: { ...process.env, PORT: String(port), SIDEKICK_USAGE_FILE: path.join(tmp, "usage.json"), AI: "off", ANTHROPIC_API_KEY: "", SIDEKICK_PLACES_OFF: "1", SIDEKICK_ELEVENLABS_OFF: "", ELEVENLABS_TTS_OFF: "1", ELEVENLABS_API_KEY: "stub-key", ELEVENLABS_BASE_URL: `http://localhost:${stubPort}`, SIDEKICK_STUDY_KEY: KEY },
     stdio: "ignore",
   });
   const base = `http://localhost:${port}`;
@@ -126,9 +142,42 @@ async function test(name, fn) {
       assert.strictEqual(await p2.textContent("#say1"), "", "nothing typed itself in during the pause");
       await p2.waitForFunction(() => document.getElementById("say1").textContent === "Hey class, help me plan", null, { timeout: 8000 });
       assert.ok(await p2.evaluate(() => window.__recStarts) >= 2, "restarted after Chrome stopped");
-      await p2.keyboard.press("PageDown");
+      // a pause after speaking: Sidekick answers without a click
+      await p2.waitForFunction(() => window.__present.step === 2, null, { timeout: 6000 });
       assert.strictEqual(await p2.textContent("#said1"), "Hey class, help me plan");
       await p2.close();
+    });
+
+    await test("Speaking into the microphone: words appear while talking, then after a pause Sidekick answers by itself", async () => {
+      let wav;
+      try {
+        wav = path.join(tmp, "talk.wav");
+        const said = path.join(ROOT, "public/audio/demo/line1-hq.mp3");
+        execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-t", "1.5", "-i", "anullsrc=r=48000:cl=mono", "-i", said, "-f", "lavfi", "-t", "20", "-i", "anullsrc=r=48000:cl=mono",
+          "-filter_complex", "[1:a]aresample=48000,aformat=channel_layouts=mono[s];[0:a][s][2:a]concat=n=3:v=0:a=1", "-c:a", "pcm_s16le", wav]);
+      } catch { console.log("      (skipped: no ffmpeg)"); return; }
+      const b2 = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${wav}%noloop`] });
+      try {
+        const c2 = await b2.newContext({ permissions: ["microphone"] });
+        const p3 = await c2.newPage();
+        await p3.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; HTMLMediaElement.prototype.play = function () { return Promise.resolve(); }; });
+        await p3.goto(`${base}/sk/present?key=${KEY}`);
+        await p3.waitForFunction(() => document.getElementById("keybox").hidden);
+        const before = sttCalls.length;
+        await p3.click("#begin");
+        await p3.waitForFunction(() => window.__present.step === 1);
+        await p3.waitForFunction(() => /^sidekick, can you/i.test(document.getElementById("say1").textContent), null, { timeout: 8000 });
+        assert.strictEqual(await p3.evaluate(() => window.__present.step), 1, "still listening while words come in");
+        await p3.waitForFunction(() => window.__present.step === 2, null, { timeout: 12000 });
+        assert.strictEqual(await p3.textContent("#said1"), "Sidekick, can you help me plan a night out for the class");
+        assert.ok(sttCalls.length - before >= 2, `partial and final transcriptions (${sttCalls.length - before})`);
+        assert.ok(sttCalls.every((c) => c.key === "stub-key"));
+      } finally { await b2.close(); }
+    });
+
+    await test("Speech to text needs the key", async () => {
+      const r = await fetch(`${base}/api/sk/present/stt`, { method: "POST", headers: { "content-type": "audio/webm" }, body: Buffer.alloc(4000) });
+      assert.strictEqual(r.status, 401);
     });
 
     // ---- A friend answers on their phone ----
@@ -200,6 +249,7 @@ async function test(name, fn) {
   } finally {
     if (browser) await browser.close();
     server.kill();
+    stub.close();
     fs.rmSync(tmp, { recursive: true, force: true });
   }
   if (failures) { console.log(`\n${failures} failed`); process.exit(1); }

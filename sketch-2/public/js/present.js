@@ -109,84 +109,168 @@
   }
 
   // ---------- Your lines, as you say them ----------
-  // Chrome's speech recognition. The microphone is asked for on Begin, so the prompt never lands mid-demo. What you
-  // say always wins: it keeps listening through pauses, and nothing types itself in while it can listen. Only when
-  // the browser can't listen (not Chrome, mic blocked, no connection) does the scripted line type itself in; T types
-  // it on purpose, and anything you then say replaces it.
+  // The microphone opens on Begin and stays open. On slides 3 and 5 the page watches the sound level: when you start
+  // talking it records, and your words appear as you speak (from Chrome's own recogniser when it works, and from
+  // ElevenLabs speech-to-text on the server every ~1 s). After about 1.4 s of quiet it takes the final words, shows
+  // them, and moves on to Sidekick's answer by itself. The red dot in the corner pulses with your voice.
+  // The scripted line only appears if nothing could be transcribed (it says why in the corner); T types it on purpose.
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, heard = "", interim = "", typeT = null, typedFallback = false, micState = "";
+  const END_QUIET = 1400, MIN_TALK = 500, PARTIAL_EVERY = 1100;
+  let mic = null; // { stream, ctx, an, buf, type }
+  let sttOff = false, sttWhy = "";
+  let turn = null; // the current listening turn
+  let typeT = null, typedFallback = false;
   function micLabel(n, text, on = true) {
     $$(`.st[data-n="${n}"] [data-mic]`).forEach((m) => { m.classList.toggle("off", !on); m.querySelector("span").textContent = text; });
   }
-  function showSaid(el) {
-    clearInterval(typeT);
-    typedFallback = false;
-    el.textContent = (heard + (interim ? ` ${interim}` : "")).trim();
-    el.classList.remove("done");
+  function micLevel(n, v) {
+    $$(`.st[data-n="${n}"] [data-mic] i`).forEach((d) => (d.style.transform = `scale(${(1 + Math.min(1, v * 9) * 1.2).toFixed(2)})`));
   }
-  function typeIn(el, text) {
+  function typeIn(el, text, done) {
     clearInterval(typeT);
     typedFallback = true;
-    if (RM) { el.textContent = text; el.classList.add("done"); return; }
+    if (RM) { el.textContent = text; el.classList.add("done"); return done && done(); }
     const words = text.split(" ");
     let i = 0;
     el.textContent = "";
-    typeT = setInterval(() => { i++; el.textContent = words.slice(0, i).join(" "); if (i >= words.length) { clearInterval(typeT); el.classList.add("done"); } }, 230);
+    typeT = setInterval(() => { i++; el.textContent = words.slice(0, i).join(" "); if (i >= words.length) { clearInterval(typeT); el.classList.add("done"); done && done(); } }, 160);
   }
-  const FATAL = { "not-allowed": "Microphone blocked", "service-not-allowed": "Microphone blocked", "audio-capture": "No microphone found", network: "Can't reach speech service" };
+  async function openMic() {
+    if (mic || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return mic;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      ctx.createMediaStreamSource(stream).connect(an);
+      const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+      mic = { stream, ctx, an, buf: new Float32Array(an.fftSize), type };
+    } catch (err) { mic = null; sttWhy = err && err.name === "NotAllowedError" ? "Microphone blocked" : "No microphone found"; }
+    return mic;
+  }
+  const level = () => { mic.an.getFloatTimeDomainData(mic.buf); let s = 0; for (const x of mic.buf) s += x * x; return Math.sqrt(s / mic.buf.length); };
+
+  async function sendAudio(t, final) {
+    if (sttOff || !t.chunks.length) return null;
+    if (!final && t.inflight) return null;
+    t.inflight = true;
+    try {
+      const blob = new Blob(t.chunks, { type: t.rec.mimeType || mic.type || "audio/webm" });
+      const r = await fetch("/api/sk/present/stt", { method: "POST", headers: { "content-type": blob.type, "x-present-key": key }, body: blob });
+      const data = await r.json().catch(() => ({}));
+      if (r.status === 503 || r.status === 401) { sttOff = true; sttWhy = data.reason === "permission" ? "Server transcription off" : ""; return null; }
+      return r.ok ? data.text || "" : null;
+    } catch { return null; } finally { t.inflight = false; }
+  }
+  function shown(t) { return (t.web + (t.webInterim ? ` ${t.webInterim}` : "")).trim() || t.stt; }
+  function paint(t) {
+    if (turn !== t || t.done) return;
+    const txt = shown(t);
+    if (!txt) return;
+    clearInterval(typeT); typedFallback = false;
+    t.el.textContent = txt;
+    t.el.classList.remove("done");
+  }
+
   function listen(n) {
     stopListening();
     const el = $(`#say${n === 1 ? 1 : 2}`);
-    heard = ""; interim = ""; typedFallback = false;
     el.textContent = ""; el.classList.remove("done");
-    if (!Rec) { micLabel(n, "Open in Chrome to transcribe", false); typeIn(el, LINES[n]); return; }
-    micLabel(n, micState === "denied" ? "Microphone blocked" : "Listening");
-    let fails = 0;
-    const start = () => {
-      const r = new Rec();
-      r.lang = "en-CA";
-      r.continuous = true;
-      r.interimResults = true;
-      r.maxAlternatives = 1;
-      r.onstart = () => micLabel(n, "Listening");
-      r.onresult = (e) => {
-        fails = 0;
-        interim = "";
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          const t = e.results[i][0].transcript;
-          if (e.results[i].isFinal) heard = `${heard} ${t.trim()}`.trim(); else interim += t;
+    typedFallback = false;
+    if (!mic && !Rec) { micLabel(n, "Open in Chrome to transcribe", false); typeIn(el, LINES[n]); return; }
+    const t = turn = { n, el, web: "", webInterim: "", stt: "", chunks: [], rec: null, sr: null, talking: false, talkMs: 0, lastVoice: 0, floor: 0, started: Date.now(), timer: null, lastSend: 0, inflight: false, done: false };
+    micLabel(n, mic ? "Listening" : sttWhy || "Listening");
+
+    // Chrome's recogniser: fast live words when it works
+    if (Rec) {
+      const startSR = () => {
+        const r = new Rec();
+        r.lang = "en-CA"; r.continuous = true; r.interimResults = true;
+        r.onresult = (e) => {
+          t.webInterim = "";
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const s = e.results[i][0].transcript;
+            if (e.results[i].isFinal) t.web = `${t.web} ${s.trim()}`.trim(); else t.webInterim += s;
+          }
+          t.lastVoice = Date.now(); t.talking = true; t.talkMs = Math.max(t.talkMs, MIN_TALK);
+          paint(t);
+        };
+        r.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") t.sr = "off"; };
+        r.onend = () => { if (turn === t && !t.done && t.sr !== "off") setTimeout(() => { if (turn === t && !t.done) { try { r.start(); } catch {} } }, 120); };
+        t.sr = r;
+        try { r.start(); } catch {}
+      };
+      startSR();
+    }
+
+    // The sound level decides when you've started and finished
+    if (mic) {
+      if (mic.ctx.state === "suspended") mic.ctx.resume();
+      try {
+        t.rec = new MediaRecorder(mic.stream, mic.type ? { mimeType: mic.type } : undefined);
+        t.rec.ondataavailable = (e) => { if (e.data && e.data.size) t.chunks.push(e.data); };
+        t.rec.start(250);
+      } catch { t.rec = null; }
+      let samples = [];
+      t.timer = setInterval(async () => {
+        if (turn !== t || t.done) return;
+        const v = level(), now = Date.now();
+        micLevel(n, v);
+        if (now - t.started < 450) { samples.push(v); return; } // the room's own noise, before you speak
+        if (!t.floor) { samples.sort((a, b) => a - b); t.floor = samples[Math.floor(samples.length / 2)] || 0.004; }
+        const loud = v > Math.max(0.018, t.floor * 3);
+        if (loud) { if (t.talking) t.talkMs += 50; t.talking = true; t.lastVoice = now; }
+        // live words from the server while you talk
+        if (t.talking && t.rec && !sttOff && now - t.lastSend > PARTIAL_EVERY && now - t.lastVoice < 800) {
+          t.lastSend = now;
+          sendAudio(t, false).then((txt) => { if (txt && turn === t && !t.done) { t.stt = txt; paint(t); } });
         }
-        showSaid(el);
-      };
-      r.onerror = (e) => {
-        if (!FATAL[e.error]) return; // "no-speech" and "aborted": Chrome just stops; onend starts it again
-        micLabel(n, FATAL[e.error], false);
-        if (!heard && !interim && !el.textContent) typeIn(el, LINES[n]);
-        if (e.error !== "network") rec = null; // don't keep asking a blocked microphone
-      };
-      r.onend = () => {
-        if (rec !== r || step !== n) return;
-        if (++fails > 20) return micLabel(n, "Stopped listening", false);
-        setTimeout(() => { if (rec === r && step === n) { try { r.start(); } catch {} } }, 150); // Chrome stops after a pause
-      };
-      rec = r;
-      try { r.start(); } catch { micLabel(n, "Can't start the microphone", false); typeIn(el, LINES[n]); }
-    };
-    start();
+        if (t.talking && t.talkMs >= MIN_TALK && now - t.lastVoice > END_QUIET) finishTurn(t);
+      }, 50);
+    } else if (Rec) {
+      // no level meter (no microphone access for recording): end on the recogniser's own pause
+      t.timer = setInterval(() => { if (t.talking && !t.done && Date.now() - t.lastVoice > END_QUIET) finishTurn(t); }, 100);
+    }
+  }
+
+  async function finishTurn(t) {
+    if (t.done) return;
+    t.done = true;
+    clearInterval(t.timer);
+    micLabel(t.n, "Got it", false);
+    micLevel(t.n, 0);
+    if (t.sr && t.sr !== "off") { try { t.sr.onend = null; t.sr.stop(); } catch {} }
+    let finalText = "";
+    if (t.rec && t.rec.state !== "inactive") {
+      await new Promise((res) => { t.rec.onstop = res; try { t.rec.stop(); } catch { res(); } });
+      finalText = (await sendAudio(t, true)) || "";
+    }
+    if (turn !== t) return;
+    finalText = finalText || shown(t);
+    if (finalText) {
+      t.final = finalText.charAt(0).toUpperCase() + finalText.slice(1);
+      t.el.textContent = t.final; t.el.classList.add("done");
+      setTimeout(() => { if (turn === t && step === t.n) show(t.n + 1); }, 500);
+    } else {
+      // heard a voice but couldn't make out words: show the line so the demo keeps going, and say why
+      micLabel(t.n, sttWhy || "Couldn't make out the words", false);
+      typeIn(t.el, LINES[t.n], () => setTimeout(() => { if (turn === t && step === t.n) show(t.n + 1); }, 500));
+    }
   }
   function stopListening() {
-    if (rec) { const r = rec; rec = null; try { r.onend = null; r.onresult = null; r.abort(); } catch {} }
-  }
-  // Ask for the microphone on Begin (Chrome remembers it for the site), so slide 3 starts listening at once
-  async function askMic() {
-    if (!Rec || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); micState = "granted"; } catch { micState = "denied"; }
+    const t = turn;
+    turn = null;
+    if (!t) return;
+    t.done = true;
+    clearInterval(t.timer);
+    if (t.sr && t.sr !== "off") { try { t.sr.onend = null; t.sr.onresult = null; t.sr.abort(); } catch {} }
+    if (t.rec && t.rec.state !== "inactive") { try { t.rec.stop(); } catch {} }
   }
   // What ends up on the next slide as your (faded) line
   function finalLine(n) {
     const el = $(`#say${n === 1 ? 1 : 2}`);
     clearInterval(typeT);
-    let t = typedFallback ? LINES[n] : (heard + (interim ? ` ${interim}` : "")).trim();
+    let t = typedFallback ? LINES[n] : (el.textContent || "").trim();
     if (!t) t = LINES[n];
     t = t.charAt(0).toUpperCase() + t.slice(1);
     el.textContent = t; el.classList.add("done");
@@ -201,7 +285,10 @@
     if (!a) return;
     const orb = $(`#orb${n === 2 ? 1 : 2}`);
     orb.classList.add("talk");
-    a.onended = () => orb.classList.remove("talk");
+    a.onended = () => {
+      orb.classList.remove("talk");
+      if (n === 2) setTimeout(() => { if (step === 2) show(3); }, 700); // your turn again: slide 5 starts listening
+    };
     a.play().catch(() => orb.classList.remove("talk"));
   }
 
@@ -227,7 +314,7 @@
     b.disabled = true;
     b.textContent = "Getting ready…";
     try {
-      const [out] = await Promise.all([api("begin", {}), askMic()]);
+      const [out] = await Promise.all([api("begin", {}), openMic()]);
       room = { id: out.room, url: `${location.origin}/sk/${out.room}`, night: out.night, deadline: out.state.deadline, crew: out.state.crew };
       fillRoom();
       for (const a of Object.values(VOICE)) a.load();
@@ -248,7 +335,7 @@
     if (!$("#keybox").hidden) return;
     if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); back(); }
-    else if ((e.key === "t" || e.key === "T") && (step === 1 || step === 3)) { typeIn($(`#say${step === 1 ? 1 : 2}`), LINES[step]); }
+    else if ((e.key === "t" || e.key === "T") && (step === 1 || step === 3)) { stopListening(); micLabel(step, "Typed", false); typeIn($(`#say${step === 1 ? 1 : 2}`), LINES[step]); }
     else if (e.key === "f" || e.key === "F") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
   });
   window.__present = { get step() { return step; }, get room() { return room; } }; // for the test

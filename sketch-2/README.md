@@ -136,9 +136,9 @@ Each person who opens it and taps Start is a new crew. The page is a checklist: 
 Two private pages for presenting, opened with the study key (`SIDEKICK_STUDY_KEY`). Only the slide is on screen, so they can be screen-shared.
 
 - **`/sk/present?key=<study key>`** (replaces slides 3-8). Press **Begin**: it makes a fresh form room, the "INF2573 night out", for the next Friday (answers close the day before at 6 PM). Then each click moves on:
-  1. You speak. Chrome transcribes you into your message as you talk (it asks for the microphone when you press Begin; allow it). It keeps listening through pauses. The scripted line only types itself in when the browser can't listen (not Chrome, microphone blocked, no connection), and the corner says why. Press T to type the scripted line on purpose; anything you then say replaces it.
-  2. Sidekick answers in the Plugged-In Friend voice (a saved recording).
-  3. You reply, transcribed the same way.
+  1. You speak. The microphone opens when you press Begin (allow it). Your words appear as you talk, and after about 1.4 seconds of quiet Sidekick answers by itself (no click). Words come from ElevenLabs speech-to-text on the server (the ElevenLabs key needs the **Speech to Text** permission) and from Chrome's own recogniser when it works. The dot in the corner pulses with your voice. If no words could be made out, the scripted line types itself in and the corner says why. T types the scripted line on purpose.
+  2. Sidekick answers in the Plugged-In Friend voice (a saved recording). When it finishes, the page moves to your reply and listens again.
+  3. You reply, transcribed the same way; after the pause, Sidekick answers.
   4. Sidekick's second line and the room's link.
   5. The QR code and a live count of who has answered.
   6. "Share it anywhere": the same link in Messages, WhatsApp and Instagram.

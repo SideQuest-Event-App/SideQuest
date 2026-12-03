@@ -247,3 +247,4 @@ html,body{height:100%;margin:0;background:#07050c;overflow:hidden}
 .mpin.l{transform:translate(-88%,-100%) scale(.4)}
 .mpin.l.shown{transform:translate(-88%,-100%) scale(1)}
 .mpin.l span:after{left:88%}
+.mic i{transition:transform .08s linear}
