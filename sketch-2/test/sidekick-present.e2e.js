@@ -245,6 +245,9 @@ async function test(name, fn) {
       assert.deepStrictEqual(names, ["Mahjong Bar", "Cry Baby Gallery", "Civil Liberties", "BarChef"]);
       const inside = await live.$$eval("#pins .mpin", (ps) => ps.every((p) => { const l = parseFloat(p.style.left), t = parseFloat(p.style.top); return l > 0 && l < 100 && t > 0 && t < 100; }));
       assert.ok(inside, "pins on the map");
+      // it loops: after a pause the search clears, the cards go, and it types again
+      await live.waitForFunction(() => document.getElementById("q").textContent.length < 11 && !document.querySelector("#cards .card.shown"), null, { timeout: 6000 });
+      await live.waitForFunction(() => document.getElementById("q").textContent === "speakeasies" && document.querySelectorAll("#cards .card.shown").length === 4, null, { timeout: 8000 });
     });
     await test("A new Begin sets the old room aside", async () => {
       const r = await call("/api/sk/present/begin", { body: {} });

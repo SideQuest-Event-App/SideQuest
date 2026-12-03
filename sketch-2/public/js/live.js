@@ -102,7 +102,7 @@
 
   // ---------- Explore ----------
   const BOX = { w: -79.445, e: -79.39, n: 43.668, s: 43.638 };
-  let exT = [], places = null;
+  let exT = [], places = null, exLoops = 0;
   async function explore(on) {
     exT.forEach(clearTimeout); exT = [];
     $$("#cards .card, #pins .mpin").forEach((c) => c.classList.remove("shown"));
@@ -120,15 +120,31 @@
       $("#exHd").textContent = `Places · ${places.places.length} found`;
     }
     if (step !== 2) return;
+    // The search types itself in, the pins and cards drop in, then after a 2 second pause it clears and runs again,
+    // for as long as Explore is on screen (once, and still, with reduced motion)
     const q = $("#q"), text = places.query;
-    q.classList.remove("done"); q.textContent = "";
-    const reveal = () => {
-      q.classList.add("done");
-      $$("#pins .mpin").forEach((p, i) => exT.push(setTimeout(() => p.classList.add("shown"), RM ? 0 : 250 + i * 160)));
-      $$("#cards .card").forEach((c, i) => exT.push(setTimeout(() => c.classList.add("shown"), RM ? 0 : 500 + i * 260)));
+    const play = () => {
+      if (step !== 2) return;
+      $$("#cards .card, #pins .mpin").forEach((c) => c.classList.remove("shown"));
+      q.classList.remove("done"); q.textContent = "";
+      const pins = $$("#pins .mpin"), cards = $$("#cards .card");
+      const reveal = () => {
+        q.classList.add("done");
+        pins.forEach((p, i) => exT.push(setTimeout(() => p.classList.add("shown"), 250 + i * 160)));
+        cards.forEach((c, i) => exT.push(setTimeout(() => c.classList.add("shown"), 500 + i * 260)));
+        const shownAt = 500 + (cards.length - 1) * 260 + 400; // the last card has finished sliding in
+        exT.push(setTimeout(play, shownAt + 2000));
+      };
+      [...text].forEach((ch, i) => exT.push(setTimeout(() => { q.textContent = text.slice(0, i + 1); if (i === text.length - 1) exT.push(setTimeout(reveal, 300)); }, (exLoops ? 450 : 500) + i * 140)));
+      exLoops++;
     };
-    if (RM) { q.textContent = text; return reveal(); }
-    [...text].forEach((ch, i) => exT.push(setTimeout(() => { q.textContent = text.slice(0, i + 1); if (i === text.length - 1) exT.push(setTimeout(reveal, 300)); }, 500 + i * 140)));
+    if (RM) {
+      q.textContent = text; q.classList.add("done");
+      $$("#cards .card, #pins .mpin").forEach((c) => c.classList.add("shown"));
+      return;
+    }
+    exLoops = 0;
+    play();
   }
 
   // ---------- Steps ----------
