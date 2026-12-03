@@ -20,9 +20,6 @@
 ---
  
 ## Week 1 – Sept 10
-
-> [!WARNING]
-> ✏️ **FIX before submitting:** (1) replace the bracketed "[Set up my paid AI tier…]" in *What I did* with something specific: what I pitched in the idea storm and why event discovery won; (2) add a **Thread** line and a small **Evidence** table like Weeks 4–12.
  
 ### Reading → decision
  
@@ -33,8 +30,9 @@ The Google PAIR guidebook added an AI-specific filter. Don't ask "can we use AI 
 Recommending events is a real ranking problem that gets better the more the system learns about someone, not just AI bolted onto a static list. PAIR's automate-vs-augment table also shaped an early principle for me: the app should *suggest* where to go, but the person (and their friends) should decide. Choosing how to spend a night out is exactly the kind of thing people enjoy doing and want to own.
  
 ### What I did
- 
-[Set up my paid AI tier, GitHub account and access to the team repo.] In the team idea storm each member pitched their own ideas and we eventually converged on an app for finding local Toronto events.
+
+ ADMINISTRATIVE WORK: Set up my GitHub account, got access to our team repo.
+ GROUP WORK: Brainstormed ideas for the course project. We eventually landed on an event marketplace for Toronto, this was based on the app "Motivez" (shared by Nermin).
  
 ### Systemic reflection
  
@@ -53,9 +51,6 @@ I used CLAUDE to brainstorm candidate concepts and to explain the stack diagram 
 ---
  
 ## Week 2 – Sept 17
-
-> [!WARNING]
-> ✏️ **FIX before submitting:** (1) *What I did* says "I helped our team fill in…", the rubric's "Developing" wording. Rewrite as e.g. "I wrote the problem statement and the first solution, and argued for attendance over saves using the vanity-metric test"; (2) check the AI line: "N/A" only if it's true.
  
 ### Reading → decision
  
@@ -69,7 +64,7 @@ Three readings shaped our strategy work this week:
 
 ### What I did
 
-I helped our team fill in the North Star template in studio and describing some aspects of our product vision and CX experience.. I wrote down our problem statement and the first version of the solution: an app that shows events in your area filtered by your interests.
+I helped our team fill in the North Star template in studio and describing some aspects of our product vision and CX experience. I wrote down our problem statement and the first version of the solution: an app that shows events in your area filtered by your interests - this was a part of the class activity/lecture preparation.
  
 ### Systemic reflection
  
