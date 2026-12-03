@@ -135,7 +135,7 @@ Each person who opens it and taps Start is a new crew. The page is a checklist: 
 
 Two private pages for presenting, opened with the study key (`SIDEKICK_STUDY_KEY`). Only the slide is on screen, so they can be screen-shared.
 
-- **`/sk/present?key=<study key>`** (replaces slides 3-8). Press **Begin**: it makes a fresh form room, the "INF2573 night out", for the next Friday (answers close the day before at 6 PM). Then each click moves on:
+- **`/sk/present?key=<study key>`** (replaces slides 3-8). Press **Begin**: it makes a fresh form room, the "INF2573 night out", for the next Friday. Answers stay open, however many people answer, until slide 14 shows the picks. Then each click moves on:
   1. You speak. The microphone opens when you press Begin (allow it). Your words appear as you talk, and after about 1.4 seconds of quiet Sidekick answers by itself (no click). Words come from ElevenLabs speech-to-text on the server (the ElevenLabs key needs the **Speech to Text** permission) and from Chrome's own recogniser when it works. The dot in the corner pulses with your voice. If no words could be made out, the scripted line types itself in and the corner says why. T types the scripted line on purpose.
   2. Sidekick answers in the Plugged-In Friend voice (a saved recording). When it finishes, the page moves to your reply and listens again.
   3. You reply, transcribed the same way; after the pause, Sidekick answers.
@@ -145,7 +145,7 @@ Two private pages for presenting, opened with the study key (`SIDEKICK_STUDY_KEY
 - **`/sk/live?key=<study key>`** (replaces slide 14). It follows the latest demo room. Click 1 shows what the class answered and Sidekick's picks. Click 2 locks in the top pick, and every phone still on the room's page switches to the plan. Click 3 is Explore, with "speakeasies" typing itself in and four Places on the map.
 - Keys: a click, Space, the right arrow or a clicker's Page Down goes forward; the left arrow or Page Up goes back; F is full screen.
 - The audience form adds one optional question, "What do you think of SideQuest so far?". Answers appear on slide 14 with first names. Budgets, areas and starting points never appear.
-- The two Sidekick lines are `public/audio/demo/line1-hq.mp3` and `line2-hq.mp3` (ElevenLabs, Plugged-In Friend voice). The `-app` files are the same lines in the in-app voice model, kept for comparison.
+- The two Sidekick lines are `public/audio/demo/line1-hq.mp3` and `line2-hq.mp3` (ElevenLabs, Plugged-In Friend voice). Line 2 is "Okay, no worries, and best of luck on your presentation! All you need to do is post this link into your class discussion board, or share it over message." The `-app` files are earlier versions in the in-app voice model and aren't used.
 - The four speakeasies on Explore are a fixed list in `lib/sidekick/present.js` (Mahjong Bar, Cry Baby Gallery, Civil Liberties, BarChef). Check they're still open before the talk.
 - Rooms live in memory: a deploy or restart during the talk loses the demo room. Don't push on the day.
 - Optional: `SIDEKICK_DEMO_NIGHT=YYYY-MM-DD` sets another night.

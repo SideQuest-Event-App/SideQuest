@@ -1111,8 +1111,9 @@ async function decideNow(room, { forcePicks = false } = {}) {
   }
   room.wantGuide = null;
 
-  // A form waits for everyone the planner invited (or for "Pick now")
-  const waitingOn = room.form && (room.expected || []).length > 0 && expectedView(room).some((x) => !x.answered && !x.link);
+  // A form waits for everyone the planner invited (or for "Pick now"). The showcase's class form waits for the
+  // presenter's click on slide 14 (presentPicks), however many have answered.
+  const waitingOn = room.presentation || (room.form && (room.expected || []).length > 0 && expectedView(room).some((x) => !x.answered && !x.link));
   if (r.ready && !waitingOn) {
     if (room.reopened && !reopenedAnswered(room)) return; // a fact reopened from the confirmation: wait for its answer
     room.reopened = null;

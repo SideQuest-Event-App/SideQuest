@@ -199,8 +199,13 @@ async function test(name, fn) {
       assert.strictEqual(r.status, 200, JSON.stringify(r.body));
     });
     await test("The results have names, nights and feedback, never a private answer", async () => {
+      await new Promise((r) => setTimeout(r, 2500)); // Sidekick's turn runs after each answer
       const st = (await call(`/api/sk/present/state?room=${roomId}`)).body;
       assert.strictEqual(st.answered, 2);
+      assert.strictEqual(st.picks, null, "the form stays open: no picks before slide 14");
+      assert.strictEqual(st.deadline, null, "no deadline");
+      const info = (await call(`/api/sk/rooms/${roomId}/info`, { key: "" })).body;
+      assert.strictEqual(info.closed, false);
       assert.deepStrictEqual(st.people.map((p) => p.name).sort(), ["Jordan", "Priya"]);
       assert.deepStrictEqual(st.feedback.map((f) => f.name).sort(), ["Jordan", "Priya"]);
       assert.ok(st.feedback.some((f) => /Pretty/.test(f.text) && !/[<>]/.test(f.text)), "feedback cleaned: " + JSON.stringify(st.feedback));

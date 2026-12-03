@@ -35,8 +35,9 @@ function keyOk(req, url, body) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-// The night out is the next Friday in Toronto (tomorrow, when the talk is on a Thursday); answers close the day
-// before at 6 PM when that's still ahead. SIDEKICK_DEMO_NIGHT (YYYY-MM-DD) sets another night.
+// The night out is the next Friday in Toronto (tomorrow, when the talk is on a Thursday). SIDEKICK_DEMO_NIGHT
+// (YYYY-MM-DD) sets another night. demoDeadline is kept for reference; the demo room has no deadline, so the form
+// can't close in the middle of the talk.
 function demoNight(t = Date.now()) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(process.env.SIDEKICK_DEMO_NIGHT || "")) return process.env.SIDEKICK_DEMO_NIGHT;
   for (let i = 1; i <= 7; i++) {
@@ -120,7 +121,7 @@ async function handle(req, res, url, { readBody, sendJSON }) {
   if (req.method === "GET" && action === "check") return sendJSON(res, 200, { ok: true, room: current });
   if (req.method === "POST" && action === "begin") {
     const night = demoNight();
-    const out = rooms.createRoom({ crew: CREW, planner: PLANNER, nights: [night], persona: "friend", form: true, deadline: demoDeadline(night), presentation: true, noLearn: true });
+    const out = rooms.createRoom({ crew: CREW, planner: PLANNER, nights: [night], persona: "friend", form: true, presentation: true, noLearn: true }); // no deadline: answers stay open until slide 14 shows the picks
     current = out.room;
     return sendJSON(res, 200, { room: out.room, night: P.nightLabel(night), state: rooms.presentState(out.room) });
   }
