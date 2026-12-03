@@ -103,7 +103,7 @@
 
 - An honest doubt: Most of our testers are friends and classmates, so I'm aware that the results might mainly reflect what people like us prefer. The A/B voice test can tell us which voice people like more, but not necessarily whether voice-based planning works for everyone. Similarly, automated task completion metrics can tell us whether someone finished a task, but they don't always explain why someone struggled or got stuck along the way.
 
-- AI use: I used Claude throughout the visual direction rounds to generate design renditions, check contrast, type sizes and spacing, and review the app's wording. I also used it to document each direction in an art direction document. The usability test itself runs automatically, collecting and summarizing participant results.
+- AI use: I used Claude throughout the visual direction rounds to generate design renditions, check contrast, type sizes and spacing, and review the app's wording. I also used it to document each direction in an art direction document. Taylor my team member was running eval and so to make it easier, I uploaded the art direction and design system in his eval folder. For usability test, we also included 3 different visual directions in the survey and have our participants vote for their favourite and use the one with the highest votes for our final prototype.
 
 
 
