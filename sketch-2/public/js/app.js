@@ -694,7 +694,9 @@
   // ---------- Start ----------
   // A fresh visit (a new tab or session) goes: city-lights loader -> then
   //  - signed in with a real (non-demo) account: straight onto the map, with the zoom's second half; no question;
-  //  - otherwise: "Are you demoing SideQuest or testing it?", with "Sign in or create an account" under it.
+  //  - otherwise: straight into the demo account on Discover (the bare link is the showcase's QR code);
+  //  - "Are you demoing SideQuest or testing it?", with "Sign in or create an account" under it, only with ?ask=1 or
+  //    ?switch=1 ("Back to the start" from the study page).
   // The answer is kept for this tab only (sessionStorage), so a reload in the same tab doesn't ask again; a screen
   // saved by an earlier visit is ignored until the question has been answered here. Shared links skip the question:
   // ?quest=<id>, ?demo=1 and the study's ?study=<id> (the /sk and /study pages are pages of their own).
@@ -762,6 +764,10 @@
     // A real account on a fresh visit: no question, straight into the app (with the zoom's second half, below)
     const arriving = !SQ.mode.get() && SQ.realUser();
     if (arriving) SQ.mode.set("app");
+    // Everyone else opening the bare link (the showcase QR code, a shared URL) goes straight into the demo, signed in,
+    // on Discover. The question is still there for "Back to the start" (?switch=1) and for ?ask=1.
+    const autoDemo = !SQ.mode.get() && !switching && !params.get("ask");
+    if (autoDemo) SQ.mode.set("demo");
     // Not answered in this tab yet: the question, on the loader's lights (opening.js). Nothing saved is restored.
     if (!SQ.mode.get()) {
       SQ.u.screen = "mode";
@@ -778,7 +784,7 @@
       location.replace(`/study?s=${encodeURIComponent(sid)}`);
       return;
     }
-    if (!SQ.realUser() && (params.get("demo") || (!SQ.d.user && (SQ.demoSession() || (params.get("quest") && SQ.mode.get() === "demo"))))) {
+    if (!SQ.realUser() && (params.get("demo") || autoDemo || (!SQ.d.user && (SQ.demoSession() || (params.get("quest") && SQ.mode.get() === "demo"))))) {
       try {
         await SQ.act("demoLogin");
       } catch {
@@ -797,7 +803,7 @@
     } catch {}
     const fallback = u ? (u.registered ? "discover" : "ob-vibes") : "landing";
     const skip = ["mode", "quest", "tickets", "rate", "eventday", "eventday-chat", ...(SQ.u.search.result ? [] : ["search"]), "host-request", "host-checkin", "host-recap", "host-published", "host-create", "host-create-dayinfo", "host-draft-test", "spot", "add-event", ...(u ? ["landing"] : [])];
-    SQ.u.screen = guard(params.get("demo") || studyLink ? "discover" : last && SQ.screens[last] && !skip.includes(last) ? last : fallback);
+    SQ.u.screen = guard(params.get("demo") || autoDemo || studyLink ? "discover" : last && SQ.screens[last] && !skip.includes(last) ? last : fallback);
     // A shared link to one sidequest (?quest=id) opens it
     const linked = Number(params.get("quest"));
     if (linked && SQ.ev(linked) && SQ.d.user) {
@@ -808,7 +814,7 @@
     if (params.get("demo") || params.get("study") || params.get("quest")) history.replaceState(null, "", location.pathname);
     trackScreen(SQ.u.screen, null);
     // Signed in, fresh visit, on the map: the loader stays as the stage while the map renders, then zooms into it
-    const zoom = arriving && SQ.u.screen === "discover" && SQ.opening.hold();
+    const zoom = (arriving || autoDemo) && SQ.u.screen === "discover" && SQ.opening.hold();
     try {
       render(true);
     } finally {

@@ -14,7 +14,8 @@
 //  i. At 375 and 1280 px: no sideways overflow, nothing under the tab bar, 44 px targets, weights 400/500/600 only.
 //
 // The opening flow (designs FL1, FL2, AN1 option C) and the loading system (AN2), the "flow" checks:
-//  a. a brand-new visit: loader, then "Are you demoing SideQuest or testing it?", never the old start page;
+//  0. the bare link (the showcase QR code): straight into the demo on Discover, no question (after a restart too);
+//  a. with ?ask=1: loader, then "Are you demoing SideQuest or testing it?", never the old start page;
 //  b. the old bug: an earlier visit's sq2.mode and sq2.screen="landing", no server session -> still the question,
 //     and Demoing lands on the map, signed in;
 //  c. after a server restart (the demo account forgotten) Demoing still signs in; mid-visit it signs in quietly;
@@ -574,6 +575,45 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
     };
     const moved = (t) => t && t !== "none" && t !== "matrix(1, 0, 0, 1, 0, 0)";
 
+    await test("flow 0. The bare link (the showcase QR code) goes straight into the demo on Discover: no question, the zoom plays, after a restart and over a stale session too", async () => {
+      forgetDemo(); // a fresh Render start: the demo account doesn't exist yet
+      const { ctx, page } = await phone({ user: null, init: () => {
+        try { if (!sessionStorage.getItem("__pre")) { sessionStorage.setItem("__pre", "1"); localStorage.setItem("sq2.user", "u_gone_after_restart"); sessionStorage.setItem("sq2.screen", "landing"); } } catch {}
+        window.__op = { asked: 0, scale: 1, frames: 0 };
+        const tick = () => {
+          if (document.querySelector("#boot .b-q, .mode-h")) window.__op.asked++;
+          const l = document.querySelector("#boot .b-lights");
+          if (l) { const t = getComputedStyle(l).transform; if (t && t !== "none") window.__op.scale = Math.max(window.__op.scale, new DOMMatrixReadOnly(t).a); }
+          if (++window.__op.frames < 400) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      } });
+      await page.goto(base);
+      await mapUp(page);
+      await wait(300);
+      const op = await page.evaluate(() => window.__op);
+      assert.strictEqual(op.asked, 0, "the question never showed");
+      assert(op.scale > 1.5, `the zoom into the map played (lights to ${op.scale.toFixed(2)}x)`);
+      assert.strictEqual(await page.evaluate(() => SQ.d.user && SQ.d.user.demo), true, "signed in to the demo");
+      assert(!(await page.$(".landing-copy")), "not the old start page");
+      // a reload stays in the demo; a new tab on the bare link goes straight in too
+      await page.reload();
+      await mapUp(page);
+      assert.strictEqual(await page.evaluate(() => SQ.d.user && SQ.d.user.demo), true);
+      const tab = await ctx.newPage();
+      await tab.route("**/*", (rt) => (new URL(rt.request().url()).hostname === "localhost" ? rt.continue() : rt.abort()));
+      await tab.goto(base);
+      await mapUp(tab);
+      assert(!(await tab.$(".mode-h")));
+      assert.strictEqual(await tab.evaluate(() => SQ.d.user && SQ.d.user.demo), true);
+      // the question is still there with ?ask=1
+      const t2 = await ctx.newPage();
+      await t2.route("**/*", (rt) => (new URL(rt.request().url()).hostname === "localhost" ? rt.continue() : rt.abort()));
+      await t2.goto(`${base}/?ask=1`);
+      await question(t2);
+      await ctx.close();
+    });
+
     await test("flow a. A brand-new visit shows the loader, then the question (headline out, question rises 12 px), never the old start page", async () => {
       const { ctx, page } = await phone({ user: null, init: () => {
         window.__seen = { boot: 0, landing: 0, rise: [] };
@@ -586,7 +626,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
         };
         requestAnimationFrame(tick);
       } });
-      await page.goto(base);
+      await page.goto(`${base}/?ask=1`);
       await question(page);
       const seen = await page.evaluate(() => window.__seen);
       assert(seen.boot > 0, "the city-lights loader showed first");
@@ -618,7 +658,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
           sessionStorage.setItem("sq2.screen", "landing"); // the old start page, saved by the earlier visit
         } catch {}
       } });
-      await page.goto(base);
+      await page.goto(`${base}/?ask=1`);
       await question(page);
       assert(!(await page.$(".landing-copy")), "not the old start page");
       await page.click('.mode-pick[data-pick="demo"]');
@@ -631,7 +671,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
 
     await test("flow c. After a server restart (the demo account forgotten), Demoing still signs in and lands on the map; mid-visit it signs in again quietly", async () => {
       const { ctx, page } = await phone({ user: null });
-      await page.goto(base);
+      await page.goto(`${base}/?ask=1`);
       await question(page);
       await page.click('.mode-pick[data-pick="demo"]');
       await mapUp(page);
@@ -653,7 +693,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
       forgetDemo();
       const tab = await ctx.newPage();
       await tab.route("**/*", (rt) => (new URL(rt.request().url()).hostname === "localhost" ? rt.continue() : rt.abort()));
-      await tab.goto(base);
+      await tab.goto(`${base}/?ask=1`);
       await question(tab);
       await tab.click('.mode-pick[data-pick="demo"]');
       await mapUp(tab);
@@ -663,7 +703,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
 
     await test("flow d. A reload in the same tab doesn't ask again; a new tab does", async () => {
       const { ctx, page } = await phone({ user: null });
-      await page.goto(base);
+      await page.goto(`${base}/?ask=1`);
       await question(page);
       await page.click('.mode-pick[data-pick="demo"]');
       await mapUp(page);
@@ -672,7 +712,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
       assert(!(await page.$(".mode-h")), "not asked again");
       const tab = await ctx.newPage();
       await tab.route("**/*", (rt) => (new URL(rt.request().url()).hostname === "localhost" ? rt.continue() : rt.abort()));
-      await tab.goto(base);
+      await tab.goto(`${base}/?ask=1`);
       await question(tab);
       // Exit the demo: the start page, with "Switch to demo / testing", which asks again
       await page.click('nav.tabs .tab:has-text("Profile")'); // the demo's Exit is on Profile, under the same five tabs
@@ -722,7 +762,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
 
     await test("flow e. Testing opens /study; a task's Start lands in the app as the private study profile (never the demo), and the '← Study checklist' bar comes back after it", async () => {
       const { ctx, page } = await phone({ user: null });
-      await page.goto(base);
+      await page.goto(`${base}/?ask=1`);
       await question(page);
       await Promise.all([page.waitForURL(/\/study$/), page.click('.mode-pick[data-pick="test"]')]);
       assert.strictEqual(await page.evaluate(() => sessionStorage.getItem("sq2.mode")), "test");
@@ -759,7 +799,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
     for (const [w, h] of [[375, 812], [1280, 800]]) {
       await test(`flow f${w === 1280 ? "/i" : ""}. ${w} px: the zoom into the city: lights past 1.5x, pins flying in, on the map within 1.5 s`, async () => {
         const { ctx, page } = await phone({ user: null, width: w, height: h });
-        await page.goto(base);
+        await page.goto(`${base}/?ask=1`);
         await question(page);
         if (w === 1280) {
           const r = await page.$$eval(".mode-pick", (bs) => bs.map((b) => b.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top), left: r.left, right: r.right })));
@@ -795,7 +835,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
 
     await test("flow g. A tap during the zoom jumps to its end", async () => {
       const { ctx, page } = await phone({ user: null });
-      await page.goto(base);
+      await page.goto(`${base}/?ask=1`);
       await question(page);
       await page.click('.mode-pick[data-pick="demo"]');
       await wait(200);
@@ -809,7 +849,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
       assert.strictEqual(still, 0, "no pin still flying");
       // And a tap during the question's rise shows it at once
       const { ctx: c2, page: p2 } = await phone({ user: null });
-      await p2.goto(base);
+      await p2.goto(`${base}/?ask=1`);
       await p2.waitForSelector("#boot .b-q");
       await p2.mouse.click(10, 10);
       await p2.waitForFunction(() => getComputedStyle(document.querySelector("#boot .b-q")).opacity === "1", null, { timeout: 300 });
@@ -823,7 +863,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
         const tick = () => { const q = document.querySelector("#boot .b-q"); if (q) window.__qt.push(getComputedStyle(q).transform); if (window.__qt.length < 40) requestAnimationFrame(tick); };
         requestAnimationFrame(tick);
       } });
-      await page.goto(base);
+      await page.goto(`${base}/?ask=1`);
       await question(page);
       assert((await page.evaluate(() => window.__qt)).every((t) => !moved(t)), "the question fades in without moving");
       await page.evaluate(sampleZoom);
@@ -1033,7 +1073,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
 
     await test("account b. Signed out, the question has 'Sign in or create an account'; it opens the login and lands in the app signed in", async () => {
       const { ctx, page } = await phone({ user: null });
-      await page.goto(base);
+      await page.goto(`${base}/?ask=1`);
       await question(page);
       const link = await page.$eval(".mode-signin", (b) => { const r = b.getBoundingClientRect(); const c = getComputedStyle(b); return { text: b.textContent.trim(), h: r.height, w: r.width, bg: c.backgroundImage, size: parseFloat(c.fontSize), weight: c.fontWeight, below: r.top >= document.querySelector(".mode-picks").getBoundingClientRect().bottom }; });
       assert.strictEqual(link.text, "Sign in or create an account");
@@ -1067,7 +1107,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
       assert.strictEqual(await tab.evaluate(() => SQ.d.user && SQ.d.user.id), userId);
       // "Create an account" is one tap from there too
       const { ctx: c2, page: p2 } = await phone({ user: null });
-      await p2.goto(base);
+      await p2.goto(`${base}/?ask=1`);
       await question(p2);
       await p2.click(".mode-signin");
       await p2.waitForFunction(() => SQ.u.screen === "login", null, { timeout: 8000 });
@@ -1079,7 +1119,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
 
     await test("account c. Demoing: the sandbox note shows on its card, and Demoing still lands on the map in the shared demo", async () => {
       const { ctx, page } = await phone({ user: null });
-      await page.goto(base);
+      await page.goto(`${base}/?ask=1`);
       await question(page);
       const note = await page.$eval('.mode-pick.pri .mode-n', (n) => { const c = getComputedStyle(n); return { text: n.textContent.trim(), shown: n.getBoundingClientRect().height > 0 && c.visibility !== "hidden", size: parseFloat(c.fontSize), weight: c.fontWeight }; });
       assert(note.shown, "the note shows");
@@ -1095,7 +1135,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
       forgetDemo();
       const tab = await ctx.newPage();
       await tidy(tab);
-      await tab.goto(base);
+      await tab.goto(`${base}/?ask=1`);
       await question(tab);
       await tab.click('.mode-pick[data-pick="demo"]');
       await mapUp(tab);
@@ -1105,7 +1145,7 @@ const SPOT = { latitude: 43.65468, longitude: -79.40061 }; // by Kensington Mark
 
     await test("account d. Testing: a private study profile after the questions (no account step), the app opens as it, what's saved stays, and the export is anonymous", async () => {
       const { ctx, page } = await phone({ user: null });
-      await page.goto(base);
+      await page.goto(`${base}/?ask=1`);
       await question(page);
       await Promise.all([page.waitForURL(/\/study$/), page.click('.mode-pick[data-pick="test"]')]);
       await agreeStudy(page);

@@ -169,6 +169,7 @@ Run one Sketch 2 server per Supabase project at a time. Each server keeps the ap
 
 ## Log in and sign up
 
+- **The bare link opens the demo.** https://sidequest-sidekick.onrender.com/ (the showcase QR code) goes straight into the shared demo account on Discover, with no question. A real account that's already signed in on the device stays signed in. To get the "Are you demoing SideQuest or testing it?" question, with sign-in under it, open `/?ask=1`, or use "Switch to demo / testing" in the app.
 - **Log in:** enter your email. If an account (attendee or host) uses it, a 6-digit code is sent and you go to the code screen. The right code takes you into that account.
   - With Supabase, Supabase Auth emails the code. Its "Magic Link" email template needs `{{ .Token }}` so the code is in the email.
   - Without Supabase there's no email service, so the code is shown in the side panel.
