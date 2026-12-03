@@ -56,10 +56,10 @@ function demoDeadline(night, t = Date.now()) {
 // Explore's search: "speakeasies" means a cocktail bar to SideQuest's search (lib/search/want.js). These are the
 // four the presenter chose to show, with their spots on the map (approximate, for the drawing only).
 const SPEAKEASIES = [
-  { name: "Mahjong Bar", area: "Dundas West", note: "behind a convenience-store front", lat: 43.6497, lng: -79.4278 },
-  { name: "Cry Baby Gallery", area: "Dundas West", note: "behind an art gallery", kind: "Speakeasy · cocktail bar", open: true, lat: 43.6492, lng: -79.4322 }, // open: the place page the animation opens
-  { name: "Civil Liberties", area: "Bloordale", note: "cocktail bar", lat: 43.6611, lng: -79.4310 },
-  { name: "BarChef", area: "Queen West", note: "cocktail bar", lat: 43.6479, lng: -79.4003 },
+  { name: "Mahjong Bar", img: "/img/demo/mahjong.jpg", area: "Dundas West", note: "behind a convenience-store front", lat: 43.6497, lng: -79.4278 },
+  { name: "Cry Baby Gallery", img: "/img/demo/crybaby.jpg", area: "Dundas West", note: "behind an art gallery", kind: "Speakeasy · cocktail bar", open: true, lat: 43.6492, lng: -79.4322 }, // open: the place page the animation opens
+  { name: "Civil Liberties", img: "/img/demo/civil-liberties.jpg", area: "Bloordale", note: "cocktail bar", lat: 43.6611, lng: -79.4310 },
+  { name: "BarChef", img: "/img/demo/barchef.jpg", area: "Queen West", note: "cocktail bar", lat: 43.6479, lng: -79.4003 },
 ];
 
 // ---------- Speech to text (ElevenLabs) ----------

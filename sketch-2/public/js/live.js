@@ -110,7 +110,7 @@
     if (!on) return;
     if (!places) {
       try { places = await api("explore"); } catch { return; }
-      $("#cards").innerHTML = places.places.map((p, i) => `<div class="card"><span class="pic pg${[5, 6, 4, 3][i % 4]}"></span><div><h4>${esc(p.name)} <span class="plc">Place</span></h4><p>${esc(p.area)} · <span class="fit">${esc(p.note)}</span></p></div></div>`).join("");
+      $("#cards").innerHTML = places.places.map((p, i) => `<div class="card"><span class="pic ${p.img ? "photo-pic" : `pg${[5, 6, 4, 3][i % 4]}`}"${p.img ? ` style="background-image:url('${esc(p.img)}')"` : ""}></span><div><h4>${esc(p.name)} <span class="plc">Place</span></h4><p>${esc(p.area)} · <span class="fit">${esc(p.note)}</span></p></div></div>`).join("");
       $("#pins").innerHTML = places.places.map((p) => {
         const x = ((p.lng - BOX.w) / (BOX.e - BOX.w)) * 100, y = ((BOX.n - p.lat) / (BOX.n - BOX.s)) * 100;
         return `<span class="mpin" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%"><span>${esc(p.name)}</span></span>`;
@@ -119,7 +119,7 @@
       const pins = $$("#pins .mpin").map((el) => ({ el, x: parseFloat(el.style.left), y: parseFloat(el.style.top) }));
       for (const a of pins) for (const b of pins) if (a !== b && a.x < b.x && b.x - a.x < 18 && Math.abs(a.y - b.y) < 7) a.el.classList.add("l");
       const o = places.places.find((p) => p.open) || places.places[0];
-      $("#plpage").innerHTML = `<div class="plhero pg6"><span class="back">‹ Explore</span></div><div class="plbody"><span class="plc">Place</span><h3>${esc(o.name)}</h3>
+      $("#plpage").innerHTML = `<div class="plhero${o.img ? "" : " pg6"}">${o.img ? `<span class="plimg" style="background-image:url('${esc(o.img)}')"></span>` : ""}<span class="back">‹ Explore</span></div><div class="plbody"><span class="plc">Place</span><h3>${esc(o.name)}</h3>
         <p class="plsub">${esc([o.kind || "Cocktail bar", o.area].join(" · "))}</p><p class="plnote">Hidden ${esc(o.note)}.</p>
         <div class="placts"><span class="pri">Plan a night here</span><span>Save</span><span>Directions ›</span></div><p class="plattr">Place info from Google Maps</p></div>`;
       $("#exHd").textContent = `Places · ${places.places.length} found`;

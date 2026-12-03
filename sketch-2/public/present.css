@@ -272,3 +272,7 @@ html,body{height:100%;margin:0;background:#07050c;overflow:hidden}
 .placts .pri{background:var(--pri);border-color:var(--pri);color:#13101b}
 .plattr{margin:.6cqw 0 0;font:500 .9cqw var(--f);color:var(--t3)}
 @media (prefers-reduced-motion:reduce){.plpage,.ex .card,.mpin span{transition:none}}
+/* slide 14 Explore: place photos in the violet duotone (#duoViolet in live.html) */
+.ex .card .pic.photo-pic,.plimg{background-color:var(--surf);background-position:center;background-size:cover;background-repeat:no-repeat;filter:url(#duoViolet)}
+.plimg{position:absolute;inset:0}
+.plhero:has(.plimg){height:44%}
