@@ -1083,6 +1083,9 @@
             <div class="chips" data-name="budget">${PRIVATE_OPTS.budget.map(([v, l]) => chip("budget", v, l, false)).join("")}</div>
             <p class="small">The group only ever sees one limit, never your answer.</p></div>
           ${info.form ? originPicker() : ""}
+          ${info.feedback ? `<label class="f sk-fb" for="skFeedback"><span class="sk-fb-q">What do you think of SideQuest so far? <span class="small">Optional</span></span>
+            <textarea class="in" id="skFeedback" maxlength="240" rows="3"></textarea>
+            <span class="small">Shown to the class with your first name, never with your budget.</span></label>` : ""}
         </div>
         ${info.form ? "" : `<p class="pf-loc"><span id="pfLocT">📍 ${HAS_GEO ? "Starting near you" : "Starting from Union"}</span><span aria-hidden="true">·</span><button class="pf-change" id="pfLocChange" aria-expanded="false" aria-controls="originWrap">change</button></p><div id="originWrap" hidden>${originPicker()}</div>`}
         <div class="stack" id="joinBtns">
@@ -1108,6 +1111,8 @@
         const own = other.open ? other.draft.trim() : "";
         if (own) answers.want = [own]; // their own words, like saying it on the call
         if (!answers.vibe && !own && other.open) return toast("Type what you're in the mood for, or close Something else.");
+        const fb = document.getElementById("skFeedback");
+        if (fb && fb.value.trim()) answers.feedback = fb.value.trim().slice(0, 240);
       }
       unlockAudio();
       if (picked("origin")[0]) {

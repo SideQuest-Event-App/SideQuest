@@ -29,7 +29,8 @@ function texts(roomId, info) {
   const nights = [...new Set(info.nights)];
   return {
     title: `${info.crew}: help plan our next night`,
-    description: `Sidekick's planning ${nights.length ? orList(nights) : "a night out"}. Join the call or answer in 30 seconds. No app needed.`,
+    // A form room has no call to join
+    description: `Sidekick's planning ${nights.length ? orList(nights) : "a night out"}. ${info.form ? "Answer" : "Join the call or answer"} in 30 seconds. No app needed.`,
   };
 }
 

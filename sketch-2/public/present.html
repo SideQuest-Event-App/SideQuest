@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SideQuest Sidekick demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/present.css">
+</head>
+<body>
+<!-- The showcase's presenter page (lib/sidekick/present.js): slides 3-8, live. Only the slide is on screen. -->
+<main class="stage">
+  <div class="s" id="stage" tabindex="0" aria-label="Demo. Click or press the right arrow for the next step.">
+    <!-- 0 title -->
+    <div class="st on" data-n="0"><div class="ttl"><span class="orb" aria-hidden="true"></span><h3>SideQuest <span>Sidekick</span> demo</h3><button class="go" id="begin" type="button">Begin</button></div></div>
+    <!-- 1 slide 3: you speak -->
+    <div class="st" data-n="1"><div class="kk">Live, with the class</div><span class="mic" data-mic><i></i><span>Listening</span></span>
+      <div class="chat"><div class="b me"><span class="w">Asia</span><span class="typed" id="say1"></span></div></div>
+      <div class="ft"><span></span><span>3</span></div></div>
+    <!-- 2 slide 4: Sidekick -->
+    <div class="st" data-n="2"><div class="kk">Live, with the class</div><span class="mic off"><i></i><span>Sidekick is talking</span></span>
+      <div class="chat"><div class="b me ghost"><span class="w">Asia</span><span id="said1"></span></div>
+        <div class="skrow"><span class="orb" id="orb1"></span><div class="b sk"><span class="w">Sidekick</span>Sure, Asia. Do you want to do this in a call, or through a link?</div></div></div>
+      <div class="ft"><span></span><span>4</span></div></div>
+    <!-- 3 slide 5: you reply -->
+    <div class="st" data-n="3"><div class="kk">Live, with the class</div><span class="mic" data-mic><i></i><span>Listening</span></span>
+      <div class="chat"><div class="b sk ghost"><span class="w">Sidekick</span>Sure, Asia. Do you want to do this in a call, or through a link?</div>
+        <div class="b me"><span class="w">Asia</span><span class="typed" id="say2"></span></div></div>
+      <div class="ft"><span></span><span>5</span></div></div>
+    <!-- 4 slide 6: the room's link -->
+    <div class="st" data-n="4"><div class="kk">Live, with the class</div><span class="mic off"><i></i><span>Sidekick is talking</span></span>
+      <div class="chat"><div class="b me ghost"><span class="w">Asia</span><span id="said2"></span></div>
+        <div class="skrow"><span class="orb" id="orb2"></span><div class="b sk"><span class="w">Sidekick</span>Okay, no worries. Just post this to your email list or class discussion.</div></div>
+        <div class="linkcard"><span class="pf">✓</span><span><b data-crewnight></b><span data-roomhost></span></span><span class="livetag"><i></i>Live</span></div></div>
+      <div class="ft"><span></span><span>6</span></div></div>
+    <!-- 5 slide 7: QR + live count -->
+    <div class="st" data-n="5">
+      <div class="qrwrap"><div class="qrcopy"><span class="kick" style="font-size:1.25cqw">Your turn</span><div class="big" style="margin-top:1.4cqw">Scan to join the class night out.</div>
+        <p>No app, no account. Add your nights, budget and vibe, and tell us what you think.</p>
+        <div class="meta"><span data-fornight></span><span data-closes></span></div>
+        <div class="count"><span class="stack" id="stack"></span><span class="n" id="cnt">0</span><span class="l" id="cntL">people have<br>answered so far</span></div></div>
+        <div class="qr" id="qr" role="img" aria-label="QR code for the class night out"></div></div>
+      <div class="ft"><span></span><span>7</span></div></div>
+    <!-- 6 slide 8: share it anywhere -->
+    <div class="st" data-n="6"><div class="shr"><div class="hh"><div><span class="kick" style="font-size:1.15cqw">Share it anywhere</span><h4>One link. Any group chat.</h4></div></div>
+      <div class="shrow" id="shrow"></div></div><div class="ft"><span></span><span>8</span></div></div>
+  </div>
+</main>
+<div class="keybox" id="keybox" hidden>
+  <form id="keyform">
+    <label for="keyin">Demo key</label>
+    <input id="keyin" type="password" autocomplete="off" required>
+    <p class="err" id="keyerr" role="alert"></p>
+    <button type="submit">Open the demo</button>
+  </form>
+</div>
+<script src="/js/vendor/qrcode.js"></script>
+<script src="/js/present.js"></script>
+</body>
+</html>

@@ -131,6 +131,26 @@ Each person who opens it and taps Start is a new crew. The page is a checklist: 
 
 **Check it works:** `node test/sidekick-study.js` runs the whole study against a local server, including one tester in a real browser. `node test/study-consent.e2e.js` checks the consent screen, questionnaire, End session, removal requests and both deletion sweeps (with a fake clock).
 
+## The showcase demo (slides 3-8 and 14)
+
+Two private pages for presenting, opened with the study key (`SIDEKICK_STUDY_KEY`). Only the slide is on screen, so they can be screen-shared.
+
+- **`/sk/present?key=<study key>`** (replaces slides 3-8). Press **Begin**: it makes a fresh form room, the "INF2573 night out", for the next Friday (answers close the day before at 6 PM). Then each click moves on:
+  1. You speak. Chrome transcribes you into your message (it asks for the microphone once). If it hears nothing in about 6 seconds, the scripted line types itself in.
+  2. Sidekick answers in the Plugged-In Friend voice (a saved recording).
+  3. You reply, transcribed the same way.
+  4. Sidekick's second line and the room's link.
+  5. The QR code and a live count of who has answered.
+  6. "Share it anywhere": the same link in Messages, WhatsApp and Instagram.
+- **`/sk/live?key=<study key>`** (replaces slide 14). It follows the latest demo room. Click 1 shows what the class answered and Sidekick's picks. Click 2 locks in the top pick, and every phone still on the room's page switches to the plan. Click 3 is Explore, with "speakeasies" typing itself in and four Places on the map.
+- Keys: a click, Space, the right arrow or a clicker's Page Down goes forward; the left arrow or Page Up goes back; F is full screen.
+- The audience form adds one optional question, "What do you think of SideQuest so far?". Answers appear on slide 14 with first names. Budgets, areas and starting points never appear.
+- The two Sidekick lines are `public/audio/demo/line1-hq.mp3` and `line2-hq.mp3` (ElevenLabs, Plugged-In Friend voice). The `-app` files are the same lines in the in-app voice model, kept for comparison.
+- The four speakeasies on Explore are a fixed list in `lib/sidekick/present.js` (Mahjong Bar, Cry Baby Gallery, Civil Liberties, BarChef). Check they're still open before the talk.
+- Rooms live in memory: a deploy or restart during the talk loses the demo room. Don't push on the day.
+- Optional: `SIDEKICK_DEMO_NIGHT=YYYY-MM-DD` sets another night.
+- Check it works: `node test/sidekick-present.e2e.js`.
+
 ## Put it online (Render)
 
 Sketch 2 runs on Render the same way as Sketch 1, as a second web service from this repo, on the same Supabase project.

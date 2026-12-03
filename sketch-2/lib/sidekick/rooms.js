@@ -92,7 +92,7 @@ async function closeForm(room) {
   broadcast(room);
 }
 
-function createRoom({ crew, planner, nights, persona, members, form, path: how, user, noLearn, deadline, pick, invite, squad }) {
+function createRoom({ crew, planner, nights, persona, members, form, path: how, user, noLearn, deadline, pick, invite, squad, presentation }) {
   const room = {
     id: id(),
     crew: String(crew || "The crew").slice(0, 40),
@@ -145,6 +145,8 @@ function createRoom({ crew, planner, nights, persona, members, form, path: how, 
     candidate: null, // "Plan it" from Saved: the event to plan around (an id), shown as a pick when it fits
     wait: null, // "Wait for everyone, or show me now?": { state: "asked" | "wait" | "now", ... } (asked once)
   };
+  // The showcase demo's room (lib/sidekick/present.js): its form adds one optional feedback question
+  if (presentation) { room.presentation = true; room.feedback = []; }
   weather.refresh().catch(() => {}); // fetched at most hourly; skipped when unreachable
   if (!room.nights.length) room.nights = suggestNights().slice(0, 2).map((n) => n.date);
   rooms.set(room.id, room);
@@ -1936,7 +1938,87 @@ function liveCalls() {
 function preview(roomId) {
   const room = rooms.get(String(roomId || ""));
   if (!room) return null;
-  return { crew: room.crew, status: room.status, nights: room.nights.map((d) => P.nightLabel(d).split(",")[0]) };
+  return { crew: room.crew, status: room.status, form: Boolean(room.form), nights: room.nights.map((d) => P.nightLabel(d).split(",")[0]) };
+}
+
+// Locks the plan: the pick asked for, else the most votes, else the first pick. Every phone on the room's page
+// switches to the plan. Used by the planner's "Lock it in" and the showcase's results page.
+function lockRoom(room, eventId) {
+  const tally = {};
+  for (const ev of Object.values(room.votes)) tally[ev] = (tally[ev] || 0) + 1;
+  const chosen = eventId || Number(Object.entries(tally).sort((a, b) => b[1] - a[1])[0]?.[0]) || room.picks[0].id;
+  room.locked = room.picks.find((p) => p.id === chosen) || room.picks[0];
+  for (const p of P.crew(room)) callside.learn(room, p, "accept", room.locked.id);
+  try { callside.saveRecap(room); } catch (err) { console.error("Couldn't save call recaps:", err.message); }
+  // One short closing line and nothing after it (the survey questions are on screen)
+  speak(room, "locked", { pick: talk.spokenTitle(room.locked.title, String(room.locked.where || "").split(",")[0]) }).then(() => broadcast(room));
+  room.status = "locked";
+  track("plan_locked", { sessionId: room.id, persona: room.persona, eventId: room.locked.id, secs: Math.round((now() - room.createdAt) / 1000), votes: Object.keys(room.votes).length });
+  broadcast(room);
+  return room.locked;
+}
+
+// ---------- The showcase demo (lib/sidekick/present.js) ----------
+// The presentation form's one free-text question ("What do you think of SideQuest so far?"): shown to the class with
+// the first name typed, so it's plain text only, short, and never holds a private answer.
+function cleanFeedback(v) {
+  return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
+}
+// What the presenter's results page shows: who answered (first names), the nights and vibes counted, the group's
+// one budget line (never anyone's own), the feedback, and the picks once they're out. No budgets, areas or origins.
+function presentState(roomId) {
+  const room = rooms.get(String(roomId || ""));
+  if (!room) return null;
+  const friends = P.crew(room).filter((p) => p.role !== "planner" && Object.keys(room.answers[p.id] || {}).length);
+  const count = (slot, label) => {
+    const n = new Map();
+    for (const p of friends) for (const v of [].concat(((room.answers[p.id] || {})[slot] || {}).value || [])) { const l = label(v); n.set(l, (n.get(l) || 0) + 1); }
+    return [...n].map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n);
+  };
+  const order = room.nights.map((d) => P.nightLabel(d));
+  const nights = count("night", (d) => P.nightLabel(d)).sort((a, b) => order.indexOf(a.label) - order.indexOf(b.label));
+  for (const label of order) if (!nights.some((x) => x.label === label)) nights.push({ label, n: 0 });
+  const votes = {};
+  for (const ev of Object.values(room.votes)) votes[ev] = (votes[ev] || 0) + 1;
+  const pick = (p) => p && { id: p.id, title: p.title, when: p.when, where: p.where, price: p.price, why: p.why || "", crewMatch: p.crewMatch == null ? null : p.crewMatch, votes: votes[p.id] || 0, place: Boolean(p.placeType) };
+  return {
+    room: room.id, crew: room.crew, status: room.status, deadline: room.deadline,
+    nightLabels: order,
+    answered: friends.length,
+    people: friends.map((p) => ({ name: p.name, at: p.joinedAt || 0 })).sort((a, b) => b.at - a.at),
+    nights,
+    vibes: count("vibe", (v) => P.labelOf("vibe", v, room)),
+    budget: P.budgetLabel(factsOf(room), room),
+    feedback: (room.feedback || []).slice(-12).reverse().map((f) => ({ name: f.name, text: f.text })),
+    picking: Boolean(room.picking),
+    picks: room.picks && room.picks.length ? room.picks.map(pick) : null,
+    locked: pick(room.locked),
+  };
+}
+// "Show the picks": Sidekick picks now with the answers it has (like the form's deadline arriving). When the answers
+// leave fewer than two events, it loosens the budget, then the time, as the call does when nothing fits.
+async function presentPicks(roomId) {
+  const room = rooms.get(String(roomId || ""));
+  if (!room || room.status !== "live") return presentState(roomId);
+  if (!room.picks && !room.picking) {
+    room.confirmed = true;
+    room.closed = true; // the form closes: the class is now seeing the result
+    const events = [...upcoming(), ...(room.places || [])];
+    let r = P.readiness(events, room, factsOf(room));
+    for (const slot of ["budget", "time"]) {
+      if (r.pool >= 2) break;
+      room.relax.add(slot);
+      r = P.readiness(events, room, factsOf(room));
+    }
+    if (r.pool >= 1) await makePicks(room, r.list);
+    broadcast(room);
+  }
+  return presentState(roomId);
+}
+function presentLock(roomId) {
+  const room = rooms.get(String(roomId || ""));
+  if (room && room.picks && room.picks.length && !room.locked) lockRoom(room);
+  return presentState(roomId);
 }
 
 // ---------- HTTP ----------
@@ -1981,7 +2063,7 @@ async function handle(req, res, url, { readBody, sendJSON }) {
       });
       return;
     }
-    if (req.method === "GET" && action === "info") return sendJSON(res, 200, { boot: BOOT, crew: room.crew, status: room.status, form: Boolean(room.form), deadline: room.deadline, closed: room.closed, nights: room.nights.map((d) => P.nightLabel(d)), vibes: vibeChips(room, { user: /^[\w-]{1,40}$/.test(url.searchParams.get("user") || "") ? url.searchParams.get("user") : null }).map(([value, label]) => ({ value, label })), people: P.crew(room).map((p) => p.name), member: room.people.some((p) => p.id === url.searchParams.get("p")) });
+    if (req.method === "GET" && action === "info") return sendJSON(res, 200, { boot: BOOT, crew: room.crew, status: room.status, form: Boolean(room.form), deadline: room.deadline, closed: room.closed, feedback: Boolean(room.presentation), nights: room.nights.map((d) => P.nightLabel(d)), vibes: vibeChips(room, { user: /^[\w-]{1,40}$/.test(url.searchParams.get("user") || "") ? url.searchParams.get("user") : null }).map(([value, label]) => ({ value, label })), people: P.crew(room).map((p) => p.name), member: room.people.some((p) => p.id === url.searchParams.get("p")) });
     if (req.method !== "POST") return sendJSON(res, 404, { error: "Not found" });
     const body = await readBody(req);
     if (action === "join") {
@@ -1989,9 +2071,12 @@ async function handle(req, res, url, { readBody, sendJSON }) {
       if (room.closed) return sendJSON(res, 400, { error: "This form has closed. Ask whoever planned it for the plan.", closed: true });
       const person = addPerson(room, { name: body.name, mode: body.mode, user: body.user });
       const answers = { ...(body.answers || {}) };
+      const feedback = room.presentation ? cleanFeedback(answers.feedback) : "";
+      delete answers.feedback;
       if (Array.isArray(answers.nightIdx)) answers.night = answers.nightIdx.map((i) => room.nights[i]).filter(Boolean); // the form sends night positions
       delete answers.nightIdx;
       for (const [slot, value] of Object.entries(answers)) setAnswer(room, person, slot, value, person.mode === "form" ? "link_form" : "call_card");
+      if (feedback && room.feedback.length < 300) room.feedback.push({ pid: person.id, name: person.name, text: feedback, at: now() });
       if (person.mode === "form") {
         // Only the public parts are mentioned in the call
         const pub = ["night", "time", "vibe"].filter((s) => room.answers[person.id][s]).map((s) => [].concat(room.answers[person.id][s].value).map((v) => P.labelOf(s, v, room)).join(" or "));
@@ -2255,17 +2340,7 @@ async function handle(req, res, url, { readBody, sendJSON }) {
     if (action === "lock") {
       if (person.role !== "planner") return sendJSON(res, 403, { error: "Only the planner can lock the plan." });
       if (!room.picks || !room.picks.length) return sendJSON(res, 400, { error: "No picks yet." });
-      const tally = {};
-      for (const ev of Object.values(room.votes)) tally[ev] = (tally[ev] || 0) + 1;
-      const chosen = Number(body.eventId) || Number(Object.entries(tally).sort((a, b) => b[1] - a[1])[0]?.[0]) || room.picks[0].id;
-      room.locked = room.picks.find((p) => p.id === chosen) || room.picks[0];
-      for (const p of P.crew(room)) callside.learn(room, p, "accept", room.locked.id);
-      try { callside.saveRecap(room); } catch (err) { console.error("Couldn't save call recaps:", err.message); }
-      // One short closing line and nothing after it (the survey questions are on screen)
-      speak(room, "locked", { pick: talk.spokenTitle(room.locked.title, String(room.locked.where || "").split(",")[0]) }).then(() => broadcast(room));
-      room.status = "locked";
-      track("plan_locked", { sessionId: room.id, persona: room.persona, eventId: room.locked.id, secs: Math.round((now() - room.createdAt) / 1000), votes: Object.keys(room.votes).length });
-      broadcast(room);
+      lockRoom(room, Number(body.eventId));
       return sendJSON(res, 200, { ok: true });
     }
     if (action === "survey") {
@@ -2476,4 +2551,4 @@ function init({ events }) {
   eventsSource = events;
 }
 
-module.exports = { init, handle, preview, liveCalls, BOOT, _test: { rooms, createRoom, vibeChips, slotOptions, expectedView, addPerson, setAnswer, addLine, heardElsewhere, iceServers, think, decide, extractKeywords, viewFor, endRoom, voteMode, closeMode, setMode, runTool, planState, nextMove, endAgent, makePicks, thinkingView, THINK, upcoming, QUIET_MS, QUIET_ASKED_MS, nudgeTick, unhear, applyUpdates, armAgentWatch, chooseWait, waitFromText, namesList, defaultDeadline, spokenDeadline, torontoAt } };
+module.exports = { init, handle, preview, liveCalls, BOOT, createRoom, presentState, presentPicks, presentLock, _test: { rooms, createRoom, vibeChips, slotOptions, expectedView, addPerson, setAnswer, addLine, heardElsewhere, iceServers, think, decide, extractKeywords, viewFor, endRoom, voteMode, closeMode, setMode, runTool, planState, nextMove, endAgent, makePicks, thinkingView, THINK, upcoming, QUIET_MS, QUIET_ASKED_MS, nudgeTick, unhear, applyUpdates, armAgentWatch, chooseWait, waitFromText, namesList, defaultDeadline, spokenDeadline, torontoAt } };

@@ -26,6 +26,8 @@ Events come from `../sketch-1` (importer + seed). Node 22.
 - `lib/sidekick/`: `rooms.js` (live call rooms, SSE, agent tools, picks; big), `plan.js` (slots, filtering, scoring, readiness),
   `places.js` (Google Places searches), `planflow.js` (Plan tab setup), `personas.js` / `talk.js` (spoken lines),
   `tts.js` (ElevenLabs line voice), `usage.js` (spending caps), `study.js` (A/B study, consent, deletion), `callside.js`.
+  `present.js`: the showcase demo API behind `/sk/present` and `/sk/live` (`public/present.html`, `live.html`,
+  `js/present.js`, `js/live.js`, `present.css`), opened with `SIDEKICK_STUDY_KEY`; see README "The showcase demo".
 - `lib/tabs/`: Squads, Profile pages, settings, notifications.
 - `public/js/`: `app.js` (router, tabs, `SQ.liveCall()` reading `localStorage["sk:live"]`), `screens-attendee.js` (Discover,
   search, event pages, Your Sidequesters), `launch.js` (Discover's sheet, location, places), `screens-tabs.js`

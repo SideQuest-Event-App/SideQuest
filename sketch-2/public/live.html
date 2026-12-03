@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SideQuest Sidekick results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/present.css">
+</head>
+<body>
+<!-- The showcase's slide 14 (lib/sidekick/present.js): results, lock in, explore. Only the slide is on screen. -->
+<main class="stage">
+  <div class="s" id="stage" tabindex="0" aria-label="Results. Click or press the right arrow for the next step.">
+    <!-- 0 results, 1 locked in (same frame) -->
+    <div class="st on" data-n="0"><div class="r14" id="r14">
+      <div><span class="kick" style="font-size:1.15cqw" id="r14k">What you told Sidekick</span><div class="t" style="margin-top:.9cqw" id="crew">INF2573 night out</div><div class="sub" id="sub"></div>
+        <div class="stat"><div><b id="sAns">0</b><span>answered</span></div><div><b id="sCan">–</b><span id="sCanL">can do the night</span></div><div><b id="sVibe" class="vb">–</b><span>top vibe</span></div></div>
+        <div id="r14extra"></div></div>
+      <div class="opts" id="opts"><p class="wait-note">Waiting for answers…</p></div></div></div>
+    <!-- 2 explore -->
+    <div class="st" data-n="2"><div class="ex">
+      <div class="side"><span class="kick" style="font-size:1.15cqw">Explore · tonight</span>
+        <div class="srch"><span class="mg">⌕</span><span class="typed" id="q"></span></div>
+        <span class="hd" id="exHd"></span>
+        <div id="cards"></div></div>
+      <div class="map" id="map"><svg viewBox="0 0 600 590" preserveAspectRatio="none" aria-hidden="true">
+        <rect width="600" height="590" fill="#16121f"/>
+        <path d="M0 568 C150 560 300 572 420 556 S540 540 600 545 L600 590 L0 590Z" fill="#1d2440"/>
+        <g stroke="#2a2338" stroke-width="2"><path d="M0 40H600M0 190H600M0 270H600M0 450H600"/><path d="M60 0V570M150 0V570M240 0V570M330 0V565M420 0V555M510 0V548"/></g>
+        <g stroke="#3a3052" stroke-width="5" fill="none"><path d="M0 118H600"/><path d="M0 368 C200 362 380 330 600 281"/><path d="M0 517 L600 368"/></g>
+        <g font-family="Geist Mono,monospace" font-size="11" fill="#6f6390" letter-spacing="1.5"><text x="420" y="108">BLOOR ST W</text><text x="300" y="470">QUEEN ST W</text><text x="300" y="333">DUNDAS ST W</text><text x="40" y="584">LAKE ONTARIO</text></g>
+      </svg><div id="pins"></div></div></div></div>
+  </div>
+</main>
+<div class="keybox" id="keybox" hidden>
+  <form id="keyform">
+    <label for="keyin">Demo key</label>
+    <input id="keyin" type="password" autocomplete="off" required>
+    <p class="err" id="keyerr" role="alert"></p>
+    <button type="submit">Open the results</button>
+  </form>
+</div>
+<script src="/js/live.js"></script>
+</body>
+</html>

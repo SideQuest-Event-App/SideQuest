@@ -55,6 +55,7 @@ const MAP = [
   [/^sketch-2\/lib\/sidekick\//, (t) => /^sidekick-|picks-eval|plan-flow|call-ui|study|voice-status/.test(t.name)],
   [/^sketch-2\/lib\/tabs\//, (t) => /tabs|features|plan-flow/.test(t.name)],
   [/^sketch-2\/public\/(js\/sidekick\.js|sidekick\.(css|html))/, (t) => /call-ui|plan-flow|sidekick-.*e2e|sidekick-location|study|voice-status|sk-layer/.test(t.name)],
+  [/^sketch-2\/public\/((present|live)\.(css|html)|js\/(present|live)\.js|audio\/demo\/|js\/vendor\/qrcode\.js)/, (t) => /sidekick-present/.test(t.name)],
   [/^sketch-2\/public\/(js\/study.*|study\.(css|html))/, (t) => /study/.test(t.name)],
   [/^sketch-2\/public\//, (t) => /tabs|features|launch|map-places|search|call-ui|discover-fixes|sk-layer/.test(t.name)],
   [/^sketch-2\/test\/(.+)\.js$/, null], // a changed test runs itself (handled below)

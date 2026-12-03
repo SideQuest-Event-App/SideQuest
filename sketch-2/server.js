@@ -29,6 +29,7 @@ const siteName = require("./public/js/sites.js"); // shared with the add-event f
 const sidekick = require("./lib/sidekick/rooms"); // Sidekick planning calls (lib/sidekick, public/sidekick.html)
 const skOg = require("./lib/sidekick/og"); // link previews for call invites
 const skStudy = require("./lib/sidekick/study"); // the voice A/B study (public/study.html, reference/sidekick-ab-study-plan.md)
+const skPresent = require("./lib/sidekick/present"); // the showcase demo pages (/sk/present, /sk/live), key-protected
 const skPlan = require("./lib/sidekick/planflow"); // the Plan tab's steps: squads and friends, who's free each night, availability
 const launch = require("./lib/launch"); // the launch map: "You · <neighbourhood>" and nearby places
 const mixed = require("./lib/search/mixed"); // search as one list of events and places, one score
@@ -1963,6 +1964,12 @@ const server = http.createServer(async (req, res) => {
       return res.end(req.method === "HEAD" ? undefined : fs.readFileSync(path.join(__dirname, "public", url.pathname.includes("results") ? "study-results.html" : "study.html")));
     }
     if (url.pathname.startsWith("/api/sk/plan/")) return skPlan.handle(req, res, url, { readBody, sendJSON });
+    if (url.pathname.startsWith("/api/sk/present/")) return skPresent.handle(req, res, url, { readBody, sendJSON });
+    // The showcase demo's two pages (the key is checked by their API calls, not here)
+    if ((req.method === "GET" || req.method === "HEAD") && /^\/sk\/(present|live)\/?$/.test(url.pathname)) {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" });
+      return res.end(req.method === "HEAD" ? undefined : fs.readFileSync(path.join(__dirname, "public", url.pathname.includes("live") ? "live.html" : "present.html")));
+    }
     if (url.pathname.startsWith("/api/sk/")) return sidekick.handle(req, res, url, { readBody, sendJSON });
     if ((req.method === "GET" || req.method === "HEAD") && /^\/sk(\/[\w-]+)?\/?$/.test(url.pathname)) {
       // Link-preview tags (iMessage, WhatsApp, Slack...) are written into the page for each room
@@ -2039,7 +2046,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404);
     return res.end("Not found");
   }
-  const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
+  const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".mp3": "audio/mpeg" };
   const ext = path.extname(filePath);
   const headers = { "content-type": types[ext] || "text/plain", "content-length": fs.statSync(filePath).size };
   if (/^\/og\//.test(url.pathname) && ext !== ".html") headers["cache-control"] = "public, max-age=86400"; // invite cards, fetched by messaging apps

@@ -877,3 +877,9 @@ body.sk-compact .cap-t{font-size:17px;line-height:22px}
 .dl-time{padding:10px 0}
 .dl-sheet .btn{margin-top:12px}
 @media (prefers-reduced-motion:reduce){.av.speaking,.av .bars i,.orb.speak,.listen-dot i,.av.pop,.heard-me{animation:none!important}}
+
+/* The showcase form's optional feedback question (presentation rooms only) */
+.sk-fb{display:grid;gap:6px}
+.sk-fb-q{font-weight:600}
+.sk-fb-q .small{font-weight:400;margin-left:4px}
+.sk-fb textarea.in{height:auto;min-height:84px;padding:12px 14px;line-height:1.4;resize:vertical;font:inherit;color:inherit}

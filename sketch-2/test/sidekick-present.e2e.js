@@ -1,0 +1,167 @@
+// The showcase demo pages (lib/sidekick/present.js), against a real local server and a real browser.
+//  - every /api/sk/present call needs the study key; /sk/present and /sk/live are served, noindex
+//  - Begin makes a form room that asks the optional feedback question; a friend answers it on the room's page
+//  - the results show first names, nights, vibes and feedback, never a budget answer, an area or an origin
+//  - the presenter page goes through its steps (scripted lines when there is no microphone) and draws the QR code
+//  - slide 14 asks for picks, locks the top one, and a friend's phone on the room's page switches to the plan
+//  - Explore types "speakeasies" and shows the four Places
+//
+//   node test/sidekick-present.e2e.js
+
+const { spawn } = require("child_process");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const net = require("net");
+const assert = require("assert");
+
+const ROOT = path.join(__dirname, "..");
+const KEY = "present-test-key";
+const freePort = () => new Promise((resolve) => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
+let failures = 0;
+async function test(name, fn) {
+  try { await fn(); console.log(`PASS  ${name}`); } catch (err) { failures++; console.log(`FAIL  ${name}\n      ${err.message}`); }
+}
+
+(async () => {
+  let chromium;
+  try { ({ chromium } = require("playwright")); } catch { console.log("SKIP  playwright not installed"); return; }
+  const port = await freePort();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sk-present-"));
+  const server = spawn(process.execPath, [path.join(ROOT, "server.js")], {
+    env: { ...process.env, PORT: String(port), SIDEKICK_USAGE_FILE: path.join(tmp, "usage.json"), AI: "off", ANTHROPIC_API_KEY: "", SIDEKICK_PLACES_OFF: "1", SIDEKICK_ELEVENLABS_OFF: "1", SIDEKICK_STUDY_KEY: KEY },
+    stdio: "ignore",
+  });
+  const base = `http://localhost:${port}`;
+  const call = (p, { body, key = KEY } = {}) => fetch(base + p, { method: body ? "POST" : "GET", headers: { "content-type": "application/json", ...(key ? { "x-present-key": key } : {}) }, body: body ? JSON.stringify(body) : undefined }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => ({})) }));
+  let browser;
+  try {
+    for (let i = 0; i < 80; i++) { try { if ((await fetch(`${base}/api/sk/nights`)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 250)); }
+
+    await test("The demo API needs the study key", async () => {
+      assert.strictEqual((await call("/api/sk/present/check", { key: "" })).status, 401);
+      assert.strictEqual((await call("/api/sk/present/check", { key: "wrong-key-same-len" })).status, 401);
+      assert.strictEqual((await call("/api/sk/present/begin", { body: {}, key: "" })).status, 401);
+      assert.strictEqual((await call("/api/sk/present/check")).status, 200);
+    });
+
+    await test("/sk/present and /sk/live are served and not indexed", async () => {
+      for (const p of ["/sk/present", "/sk/live"]) {
+        const r = await fetch(base + p);
+        assert.strictEqual(r.status, 200, p);
+        assert.match(r.headers.get("x-robots-tag") || "", /noindex/);
+        assert.match(await r.text(), p === "/sk/present" ? /SideQuest Sidekick demo/ : /js\/live\.js/);
+      }
+      assert.strictEqual((await fetch(`${base}/audio/demo/line1-hq.mp3`)).headers.get("content-type"), "audio/mpeg");
+    });
+
+    browser = await chromium.launch();
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+
+    // ---- Presenter page ----
+    const pres = await ctx.newPage();
+    await pres.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; HTMLMediaElement.prototype.play = function () { return Promise.resolve(); }; });
+    await pres.goto(`${base}/sk/present?key=${KEY}`);
+    let roomId;
+    await test("Begin makes a fresh form room and goes to slide 3; the key leaves the address bar", async () => {
+      await pres.waitForFunction(() => document.getElementById("keybox").hidden);
+      assert.ok(!pres.url().includes("key="), pres.url());
+      await pres.click("#begin");
+      await pres.waitForFunction(() => window.__present.step === 1);
+      roomId = await pres.evaluate(() => window.__present.room.id);
+      assert.ok(roomId);
+      const info = (await call(`/api/sk/rooms/${roomId}/info`, { key: "" })).body;
+      assert.strictEqual(info.form, true);
+      assert.strictEqual(info.feedback, true);
+      assert.strictEqual(info.crew, "INF2573 night out");
+    });
+    await test("Without a microphone the scripted line types itself in, then the steps reach the QR and share slides", async () => {
+      await pres.waitForFunction(() => /plan a night out/.test(document.getElementById("say1").textContent), null, { timeout: 30000 });
+      await pres.keyboard.press("PageDown");
+      assert.match(await pres.textContent("#said1"), /^Sidekick, do you mind/);
+      await pres.keyboard.press("ArrowRight"); await pres.keyboard.press("ArrowRight");
+      assert.match(await pres.textContent("#said2"), /through a link/);
+      assert.match(await pres.textContent(".st[data-n='4'] [data-roomhost]"), new RegExp(`/sk/${roomId}$`));
+      await pres.keyboard.press("ArrowRight");
+      assert.ok(await pres.$$eval("#qr svg rect", (r) => r.length) > 100, "QR drawn");
+      await pres.keyboard.press("ArrowRight");
+      assert.strictEqual(await pres.$$eval("#shrow .sp", (p) => p.length), 3);
+      assert.ok((await pres.textContent("#shrow")).includes(`/sk/${roomId}`));
+      await pres.keyboard.press("ArrowLeft");
+      assert.strictEqual(await pres.evaluate(() => window.__present.step), 5);
+    });
+
+    // ---- A friend answers on their phone ----
+    const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    await test("A friend sees the feedback question and answers; the QR slide counts them", async () => {
+      await phone.goto(`${base}/sk/${roomId}`);
+      await phone.waitForSelector("#skFeedback");
+      await phone.fill("#name", "Priya");
+      await phone.click(".chips[data-name='night'] .chip");
+      await phone.click(".chips[data-name='vibe'] .chip");
+      await phone.click(".chips[data-name='budget'] .chip");
+      await phone.fill("#skFeedback", "Love that I didn't need an app.");
+      await phone.click("[data-mode='form']");
+      await pres.waitForFunction(() => document.getElementById("cnt").textContent === "1", null, { timeout: 10000 });
+      assert.match(await pres.textContent("#stack"), /P/);
+    });
+    await test("A second friend answers by link (with an area to avoid and a budget)", async () => {
+      const r = await call(`/api/sk/rooms/${roomId}/join`, { key: "", body: { name: "Jordan", mode: "form", answers: { nightIdx: [0], budget: "20", nos: ["Scarborough"], feedback: "<b>Pretty</b> slick" } } });
+      assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+    });
+    await test("The results have names, nights and feedback, never a private answer", async () => {
+      const st = (await call(`/api/sk/present/state?room=${roomId}`)).body;
+      assert.strictEqual(st.answered, 2);
+      assert.deepStrictEqual(st.people.map((p) => p.name).sort(), ["Jordan", "Priya"]);
+      assert.deepStrictEqual(st.feedback.map((f) => f.name).sort(), ["Jordan", "Priya"]);
+      assert.ok(st.feedback.some((f) => /Pretty/.test(f.text) && !/[<>]/.test(f.text)), "feedback cleaned: " + JSON.stringify(st.feedback));
+      const raw = JSON.stringify(st);
+      assert.ok(!/Scarborough/.test(raw), "no avoided area");
+      assert.ok(!/"20"|origin|lat|lng/.test(raw.replace(st.budget || "", "")), "no budget answer or origin: " + raw);
+      for (const p of st.people) assert.deepStrictEqual(Object.keys(p).sort(), ["at", "name"]);
+    });
+
+    // ---- Slide 14 ----
+    const live = await ctx.newPage();
+    await live.goto(`${base}/sk/live?key=${KEY}`);
+    let top;
+    await test("Slide 14 shows the results and Sidekick's picks", async () => {
+      await live.waitForFunction(() => window.__live.state && window.__live.state.picks, null, { timeout: 30000 });
+      await live.waitForSelector("#opts .opt.top");
+      assert.strictEqual(await live.textContent("#sAns"), "2");
+      assert.match(await live.textContent("#who"), /Priya/);
+      await live.waitForSelector("#fbq:not([hidden])");
+      top = await live.evaluate(() => window.__live.state.picks[0].title);
+      assert.strictEqual(await live.textContent("#opts .opt.top h4"), top);
+      assert.ok(!/Scarborough/.test(await live.textContent("body")));
+    });
+    await test("Lock in: slide 14 says so, and the friend's phone switches to the plan", async () => {
+      await live.keyboard.press("ArrowRight");
+      await live.waitForSelector("#r14.locked .lockpill");
+      assert.match(await live.textContent("#r14extra"), /Sent to 2 phones/);
+      const st = (await call(`/api/sk/present/state?room=${roomId}`)).body;
+      assert.strictEqual(st.locked.title, top);
+      await phone.waitForFunction((t) => document.body.innerText.includes(t), top, { timeout: 15000 });
+    });
+    await test("Explore types \"speakeasies\" and shows the four Places on the map", async () => {
+      await live.keyboard.press("ArrowRight");
+      await live.waitForFunction(() => document.getElementById("q").textContent === "speakeasies", null, { timeout: 10000 });
+      await live.waitForFunction(() => document.querySelectorAll("#cards .card.shown").length === 4 && document.querySelectorAll("#pins .mpin.shown").length === 4, null, { timeout: 10000 });
+      const names = await live.$$eval("#cards h4", (h) => h.map((x) => x.firstChild.textContent.trim()));
+      assert.deepStrictEqual(names, ["Mahjong Bar", "Cry Baby Gallery", "Civil Liberties", "BarChef"]);
+      const inside = await live.$$eval("#pins .mpin", (ps) => ps.every((p) => { const l = parseFloat(p.style.left), t = parseFloat(p.style.top); return l > 0 && l < 100 && t > 0 && t < 100; }));
+      assert.ok(inside, "pins on the map");
+    });
+    await test("A new Begin sets the old room aside", async () => {
+      const r = await call("/api/sk/present/begin", { body: {} });
+      assert.notStrictEqual(r.body.room, roomId);
+      assert.strictEqual((await call("/api/sk/present/state")).body.room, r.body.room);
+    });
+  } finally {
+    if (browser) await browser.close();
+    server.kill();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  if (failures) { console.log(`\n${failures} failed`); process.exit(1); }
+  console.log("\nAll passed");
+})();
